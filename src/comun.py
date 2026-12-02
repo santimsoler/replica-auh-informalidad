@@ -1,0 +1,411 @@
+# -*- coding: utf-8 -*-
+"""Funciones compartidas: rutas, lectura de datos, armado de paneles EPH y estimadores.
+
+Todos los estimadores estan implementados con numpy/scipy (sin statsmodels) para que el
+codigo corra en cualquier entorno con las dependencias de requirements.txt.
+"""
+import os
+import re
+import zipfile
+import unicodedata
+import warnings
+
+import numpy as np
+import pandas as pd
+from scipy import stats, optimize
+
+warnings.filterwarnings("ignore")
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(RAIZ, "data")
+RES = os.path.join(RAIZ, "results")
+FIG = os.path.join(RES, "figuras")
+os.makedirs(FIG, exist_ok=True)
+N_BOOT = int(os.environ.get("N_BOOT", "9999"))
+
+# ---------------------------------------------------------------------------------------------
+# Provincias
+# ---------------------------------------------------------------------------------------------
+PROVS = sorted(["caba", "buenos aires", "catamarca", "chaco", "chubut", "cordoba", "corrientes",
+                "entre rios", "formosa", "jujuy", "la pampa", "la rioja", "mendoza", "misiones",
+                "neuquen", "rio negro", "salta", "san juan", "san luis", "santa cruz", "santa fe",
+                "santiago del estero", "tierra del fuego", "tucuman"])
+
+# aglomerado EPH -> jurisdiccion (GBA, CABA y resto de Buenos Aires se agrupan como en el BESS)
+AGLO_PROV = {33: "buenos aires", 2: "buenos aires", 3: "buenos aires", 34: "buenos aires",
+             38: "buenos aires", 32: "caba", 4: "santa fe", 5: "santa fe", 6: "entre rios",
+             14: "entre rios", 13: "cordoba", 36: "cordoba", 7: "misiones", 8: "chaco",
+             12: "corrientes", 15: "formosa", 9: "chubut", 91: "chubut", 10: "mendoza",
+             26: "san luis", 27: "san juan", 17: "neuquen", 93: "rio negro", 20: "santa cruz",
+             31: "tierra del fuego", 18: "santiago del estero", 19: "jujuy", 22: "catamarca",
+             23: "salta", 25: "la rioja", 29: "tucuman", 30: "la pampa"}
+
+
+def norm_prov(s):
+    """Normaliza nombres de jurisdicciones de las distintas fuentes."""
+    s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower().strip()
+    s = re.sub(r"^\d+-", "", s)
+    s = re.sub(r"^(provincia del |provincia de |prov\. de )", "", s)
+    s = re.sub(r"\s+", " ", s)
+    if s.startswith("tierra del fuego"):
+        return "tierra del fuego"
+    alias = {"ciudad autonoma de bs. as.": "caba", "capital federal - ciudad de buenos aires": "caba",
+             "ciudad autonoma de buenos aires": "caba", "c.a.b.a": "caba", "ciudad": "caba",
+             "capital federal": "caba", "partidos de gba": "buenos aires",
+             "resto de buenos aires": "buenos aires", "sgo. del estero": "santiago del estero",
+             "sante fe": "santa fe"}
+    return alias.get(s, s)
+
+
+# ---------------------------------------------------------------------------------------------
+# EPH
+# ---------------------------------------------------------------------------------------------
+COLS_EPH = ["CODUSU", "NRO_HOGAR", "COMPONENTE", "REGION", "AGLOMERADO", "CH03", "CH04", "CH06",
+            "CH07", "CH08", "NIVEL_ED", "ESTADO", "CAT_OCUP", "PP07H", "PP07I", "PP07G1", "PP07G2",
+            "PP07G3", "PP07G4", "PP04A", "PP04C", "PP04C99", "PP04B_COD", "IPCF", "DECCFR", "V2_M"]
+_cache = {}
+
+
+def _archivo_eph(y, q):
+    if y <= 2011:
+        return os.path.join(DATA, "eph_2005_2011", "t%d%02d_dta.zip" % (q, y % 100))
+    return os.path.join(DATA, "eph", "EPH_usu_%d_Trim_%d_txt.zip" % (q, y))
+
+
+def existe_eph(y, q):
+    return os.path.exists(_archivo_eph(y, q))
+
+
+def cargar_eph(y, q):
+    """Base individual de la EPH continua con variables derivadas a nivel persona y hogar.
+
+    formal  = ocupado con descuento jubilatorio (PP07H) o que aporta por si mismo (PP07I):
+              definicion legal de empleo registrado, la misma en 2005-2011 y 2019-2026.
+    """
+    if (y, q) in _cache:
+        return _cache[(y, q)]
+    ruta = _archivo_eph(y, q)
+    zf = zipfile.ZipFile(ruta)
+    if ruta.endswith("_dta.zip"):
+        n = [x for x in zf.namelist() if x.lower().startswith("individual")][0]
+        df = pd.read_stata(zf.open(n), convert_categoricals=False)
+    else:
+        n = [x for x in zf.namelist() if "individual" in x.lower() and x.lower().endswith(".txt")][0]
+        df = pd.read_csv(zf.open(n), sep=";", decimal=",", low_memory=False, encoding="latin-1")
+    df.columns = [c.upper().strip() for c in df.columns]
+    df = df.reindex(columns=COLS_EPH)
+    df["CODUSU"] = df["CODUSU"].astype(str).str.strip()
+    for c in COLS_EPH[1:]:
+        df[c] = pd.to_numeric(df[c], errors="coerce")
+    df["hid"] = df.CODUSU + "_" + df.NRO_HOGAR.fillna(0).astype(int).astype(str)
+    df["pid"] = df.hid + "_" + df.COMPONENTE.fillna(0).astype(int).astype(str)
+    ocup = df.ESTADO == 1
+    df["formal"] = (ocup & ((df.PP07H == 1) | (df.PP07I == 1))).astype(int)
+    grande = df.PP04C.between(6, 12) | df.PP04C99.isin([2, 3])
+    # definicion "productiva" (SEDLAC/CEDLAS): asalariado de empresa > 5 o del sector publico, o patron de empresa > 5
+    df["formal_prod"] = (ocup & (((df.CAT_OCUP == 3) & (grande | (df.PP04A == 1)))
+                                 | ((df.CAT_OCUP == 1) & grande))).astype(int)
+    g = df.groupby("hid")
+    df["hh_formal"] = g.formal.transform("max")
+    df["hh_formal_prod"] = g.formal_prod.transform("max")
+    df["n_kids"] = g.CH06.transform(lambda s: (s < 18).sum())
+    df["hh_size"] = g.COMPONENTE.transform("count")
+    df["hh_pension"] = g.V2_M.transform(lambda s: (s.fillna(0) > 0).max()).astype(int)
+    df["prov"] = df.AGLOMERADO.map(AGLO_PROV)
+    _cache[(y, q)] = df
+    return df
+
+
+def panel_eph(y, q, informal="formal", resultado="formal"):
+    """Panel (y, q) -> (y+1, q): personas de 18-70 anios, desocupadas o informales, en hogares sin
+    miembros formales, deciles 1-3 de IPCF y sin educacion superior (muestra de Garganta y Gasparini).
+    La persona se empareja por hogar y componente y se exige mismo sexo y edad coherente."""
+    a = cargar_eph(y, q)
+    b = cargar_eph(y + 1, q)
+    a = a[a.CH06.between(18, 70) & a.ESTADO.isin([1, 2]) & (a[informal] == 0) & (a["hh_" + informal] == 0)
+          & a.DECCFR.between(1, 3) & a.NIVEL_ED.isin([1, 2, 3, 4, 7])]
+    cols_b = list(dict.fromkeys(["pid", "CH04", "CH06", "ESTADO", "CAT_OCUP", "formal", "formal_prod", resultado]))
+    m = a.merge(b[cols_b], on="pid", suffixes=("", "_1"))
+    m = m[(m.CH04 == m.CH04_1) & (m.CH06_1 - m.CH06).between(0, 2)].copy()
+    m["y"] = m[resultado + "_1"]
+    m["sale_inactivo"] = (m.ESTADO_1 == 3).astype(int)
+    m["anio"] = y
+    m["q"] = q
+    m["treat"] = (m.n_kids > 0).astype(int)
+    m["age"] = m.CH06
+    m["age2"] = m.age ** 2
+    m["male"] = (m.CH04 == 1).astype(int)
+    m["married"] = m.CH07.isin([1, 2]).astype(int)
+    m["jefe"] = (m.CH03 == 1).astype(int)
+    m["unemp"] = (m.ESTADO == 2).astype(int)
+    m["sector"] = (m.PP04B_COD // 100).fillna(-1).astype(int)
+    for c in ["NIVEL_ED", "PP04C", "REGION"]:
+        m[c] = m[c].fillna(-1).astype(int)
+    return m
+
+
+def panel_anual_primer_semestre(anios, **kw):
+    """Paneles anuales del primer semestre (T1 y T2), con UNA observacion por persona y panel,
+    como en Garganta y Gasparini (2015): si la persona aparece en T1 y en T2 se usa T1."""
+    frames = [panel_eph(y, q, **kw) for y in anios for q in (1, 2)]
+    D = pd.concat(frames, ignore_index=True).sort_values(["anio", "q"])
+    return D.drop_duplicates(["pid", "anio"], keep="first").reset_index(drop=True)
+
+
+# ---------------------------------------------------------------------------------------------
+# Estimadores con errores agrupados por hogar (microdatos)
+# ---------------------------------------------------------------------------------------------
+def matriz(df, cont, dums):
+    X, nombres = [np.ones(len(df))], ["const"]
+    for c in cont:
+        X.append(df[c].values.astype(float))
+        nombres.append(c)
+    for c in dums:
+        dv = pd.get_dummies(df[c].astype(str), prefix=c, drop_first=True)
+        for col in dv.columns:
+            X.append(dv[col].values.astype(float))
+            nombres.append(col)
+    return np.column_stack(X), nombres
+
+
+def _meat(Xu, g):
+    orden = np.argsort(g, kind="stable")
+    gs = g[orden]
+    cortes = np.r_[0, np.flatnonzero(np.diff(gs)) + 1]
+    S = np.add.reduceat(Xu[orden], cortes, axis=0)
+    return S.T @ S, len(cortes)
+
+
+def mco(df, cont, dums=(), y="y", grupo="hid"):
+    """MCO con errores CR1 agrupados. Devuelve dict nombre -> (coef, ee, p) y la matriz de varianzas."""
+    X, nombres = matriz(df, cont, dums)
+    yv = df[y].values.astype(float)
+    g = pd.factorize(df[grupo])[0]
+    XtX = np.linalg.pinv(X.T @ X)
+    b = XtX @ X.T @ yv
+    u = yv - X @ b
+    M, G = _meat(X * u[:, None], g)
+    N, K = X.shape
+    V = G / (G - 1) * (N - 1) / (N - K) * XtX @ M @ XtX
+    se = np.sqrt(np.diag(V))
+    p = 2 * stats.t.sf(np.abs(b / se), G - 1)
+    return {n: (b[i], se[i], p[i]) for i, n in enumerate(nombres)}, V, nombres
+
+
+def probit(df, cont, dums=(), y="y", grupo="hid", var="treat_x_post"):
+    """Probit con errores agrupados; devuelve coeficiente, ee y p de `var`."""
+    X, nombres = matriz(df, cont, dums)
+    yv = df[y].values.astype(float)
+    g = pd.factorize(df[grupo])[0]
+
+    def nll(b):
+        pr = np.clip(stats.norm.cdf(X @ b), 1e-10, 1 - 1e-10)
+        return -np.sum(yv * np.log(pr) + (1 - yv) * np.log(1 - pr))
+
+    def grad(b):
+        xb = X @ b
+        pr = np.clip(stats.norm.cdf(xb), 1e-10, 1 - 1e-10)
+        return -(X * (stats.norm.pdf(xb) * (yv - pr) / (pr * (1 - pr)))[:, None]).sum(0)
+
+    b = optimize.minimize(nll, np.zeros(X.shape[1]), jac=grad, method="BFGS").x
+    xb = X @ b
+    pr = np.clip(stats.norm.cdf(xb), 1e-10, 1 - 1e-10)
+    phi = stats.norm.pdf(xb)
+    Hinv = np.linalg.pinv((X * (phi ** 2 / (pr * (1 - pr)))[:, None]).T @ X)
+    M, G = _meat(X * (phi * (yv - pr) / (pr * (1 - pr)))[:, None], g)
+    se = np.sqrt(np.diag(Hinv @ M @ Hinv))
+    j = nombres.index(var)
+    return b[j], se[j], 2 * stats.t.sf(abs(b[j] / se[j]), G - 1)
+
+
+def wald(res, V, nombres, vars_):
+    idx = [nombres.index(v) for v in vars_]
+    th = np.array([res[v][0] for v in vars_])
+    F = th @ np.linalg.pinv(V[np.ix_(idx, idx)]) @ th / len(vars_)
+    return F, stats.f.sf(F, len(vars_), 10 ** 6)
+
+
+# ---------------------------------------------------------------------------------------------
+# Paneles provinciales: efectos fijos de alta dimension, cluster por provincia y wild bootstrap
+# ---------------------------------------------------------------------------------------------
+def demean(M, fes, tol=1e-11, maxit=5000):
+    M = M.astype(float).copy()
+    codes = [pd.factorize(f)[0] for f in fes]
+    for _ in range(maxit):
+        old = M.copy()
+        for c in codes:
+            n = np.bincount(c)
+            for j in range(M.shape[1]):
+                M[:, j] -= (np.bincount(c, weights=M[:, j]) / n)[c]
+        if np.max(np.abs(M - old)) < tol:
+            break
+    return M
+
+
+def _cr1(X, u, g, bread):
+    M, G = _meat(X * u[:, None], g)
+    n, p = X.shape
+    return G / (G - 1) * (n - 1) / (n - p) * bread @ M @ bread
+
+
+def mco_fe(df, y, xvars, fes, reportar, boot=True, semilla=2026):
+    """MCO con efectos fijos (proyeccion alternada), errores agrupados por provincia y p-valor de
+    wild cluster bootstrap-t con el nulo impuesto (pesos Rademacher), adecuado con pocos clusters."""
+    rng = np.random.default_rng(semilla)
+    M = demean(np.column_stack([df[y].values] + [df[v].values for v in xvars]), [df[f].values for f in fes])
+    yt, X = M[:, 0], M[:, 1:]
+    g = pd.factorize(df["prov"])[0]
+    G = len(np.unique(g))
+    XtX = np.linalg.inv(X.T @ X)
+    b = XtX @ X.T @ yt
+    se = np.sqrt(np.diag(_cr1(X, yt - X @ b, g, XtX)))
+    p = 2 * stats.t.sf(np.abs(b / se), G - 1)
+    filas = []
+    for v in reportar:
+        j = xvars.index(v)
+        pw = np.nan
+        if boot:
+            otros = [k for k in range(X.shape[1]) if k != j]
+            if otros:
+                Xr = X[:, otros]
+                br = np.linalg.lstsq(Xr, yt, rcond=None)[0]
+                fit_r, u_r = Xr @ br, yt - Xr @ br
+            else:
+                fit_r, u_r = np.zeros_like(yt), yt
+            t0, cnt = b[j] / se[j], 0
+            for _ in range(N_BOOT):
+                ys = fit_r + u_r * rng.choice([-1.0, 1.0], size=G)[g]
+                bs = XtX @ X.T @ ys
+                cnt += abs(bs[j] / np.sqrt(_cr1(X, ys - X @ bs, g, XtX)[j, j])) >= abs(t0)
+            pw = (cnt + 1) / (N_BOOT + 1)
+        filas.append([v, b[j], se[j], p[j], pw])
+    return pd.DataFrame(filas, columns=["variable", "coef", "ee_cluster_prov", "p_cluster", "p_wild"]), len(df), G
+
+
+# ---------------------------------------------------------------------------------------------
+# Datos provinciales
+# ---------------------------------------------------------------------------------------------
+def _trim(s):
+    m = re.search(r"(\d)\s*[º°o]?\s*Trim\s*(\d{4})", str(s))
+    return (int(m.group(2)), int(m.group(1))) if m else None
+
+
+def oede_trimestral():
+    """Empleo asalariado registrado privado (OEDE/SIPA) por jurisdiccion y trimestre, total y sin
+    construccion (seccion F). GBA y resto de Buenos Aires se suman."""
+    f = os.path.join(DATA, "oede", "provinciales_serie_empleo_trimestral_2dig.xlsx")
+    reg = []
+    for s in pd.ExcelFile(f).sheet_names:
+        if s in ("Carátula", "Indice", "Descriptores de actividad"):
+            continue
+        d = pd.read_excel(f, sheet_name=s, header=None)
+        hdr = d.loc[3]
+        tot = d[d[1].astype(str).str.strip().str.upper() == "TOTAL"].iloc[0]
+        cons = d[d[0].astype(str).str.strip() == "F"]
+        for c in d.columns:
+            t = _trim(hdr[c])
+            if t:
+                fv = pd.to_numeric(cons[c].iloc[0], errors="coerce") if len(cons) else np.nan
+                reg.append((norm_prov(s), t[0], t[1], pd.to_numeric(tot[c], errors="coerce"), fv))
+    OE = pd.DataFrame(reg, columns=["prov", "anio", "trim", "empleo", "construccion"]).groupby(
+        ["prov", "anio", "trim"], as_index=False).sum(min_count=1)
+    OE["empleo_sin_constr"] = OE.empleo - OE.construccion
+    assert set(OE.prov) == set(PROVS)
+    return OE
+
+
+def cobertura_auh():
+    """Titulares de AUH / (AUH + relacion de dependencia + monotributo), BESS por jurisdiccion, cuadro 5.9."""
+    d = pd.read_excel(os.path.join(DATA, "bess", "boletin_provincias_aaff_2026.xlsx"), sheet_name="5.9",
+                      header=None)
+    periodo = str(d.iloc[0, 0]).split(".")[-1].strip()
+    d = d.iloc[7:31, [0, 2, 3, 5]]
+    d.columns = ["prov", "rd", "mono", "auh"]
+    d["prov"] = d.prov.map(norm_prov)
+    d = d[d.prov.isin(PROVS)].set_index("prov").astype(float)
+    s = (d.auh / (d.auh + d.rd + d.mono)).rename("cobertura_auh")
+    s.attrs["periodo"] = periodo
+    return s
+
+
+def ingreso_relativo_eph(anios=(2019, 2021, 2022, 2023)):
+    """IPCF medio de cada jurisdiccion relativo a la media nacional (bases de hogares, ponderador
+    PONDIH x IX_TOT), promedio de T1 y T2 de los anios indicados."""
+    rel = []
+    for y in anios:
+        for q in (1, 2):
+            zf = zipfile.ZipFile(_archivo_eph(y, q))
+            n = [f for f in zf.namelist() if "hogar" in f.lower() and f.lower().endswith(".txt")][0]
+            h = pd.read_csv(zf.open(n), sep=";", decimal=",", low_memory=False, encoding="latin-1")
+            h.columns = [c.upper() for c in h.columns]
+            h = h[["AGLOMERADO", "IPCF", "PONDIH", "IX_TOT"]].apply(pd.to_numeric, errors="coerce").dropna()
+            h = h[h.PONDIH > 0]
+            h["w"] = h.PONDIH * h.IX_TOT
+            h["prov"] = h.AGLOMERADO.map(AGLO_PROV)
+            nac = np.average(h.IPCF, weights=h.w)
+            rel.append(h.groupby("prov").apply(lambda x: np.average(x.IPCF, weights=x.w) / nac))
+    return pd.concat(rel, axis=1).mean(axis=1).rename("ingreso_relativo")
+
+
+def pnc_invalidez():
+    """PNC por invalidez por jurisdiccion, promedio anual 2001-2025 (BESS jurisdicciones, cuadro 3.6)."""
+    d = pd.read_excel(os.path.join(DATA, "bess", "boletin_provincias_pnc_2026.xlsx"), sheet_name="3.6", header=None)
+    anios = d.loc[4]
+    filas = []
+    for _, r in d.iloc[5:31].iterrows():
+        pr = norm_prov(r[0])
+        if pr in PROVS:
+            for c in d.columns[1:]:
+                a = pd.to_numeric(anios[c], errors="coerce")
+                if pd.notna(a) and 2001 <= a <= 2025:
+                    filas.append((pr, int(a), float(r[c])))
+    return pd.DataFrame(filas, columns=["prov", "anio", "pnc_inv"])
+
+
+def aportantes_privados():
+    """Aportantes a la ANSES en relacion de dependencia del sector privado, promedio anual (cuadro 1.4)."""
+    d = pd.read_excel(os.path.join(DATA, "bess", "boletin_provincias_activos_2026.xlsx"), sheet_name="1.4", header=None)
+    nombres = d.loc[5]
+    filas = d[pd.to_numeric(d[0], errors="coerce").between(1994, 2025)]
+    out = [(norm_prov(nombres[c]), int(r[0]), float(r[c])) for c in d.columns[2:]
+           if norm_prov(nombres[c]) in PROVS for _, r in filas.iterrows()]
+    return pd.DataFrame(out, columns=["prov", "anio", "aportantes"])
+
+
+def poblacion():
+    """Proyecciones de poblacion INDEC 2010-2040 por jurisdiccion (1 de julio)."""
+    out = []
+    f = os.path.join(DATA, "poblacion", "c1_proyecciones_prov_2010_2040.xls")
+    for hoja, df in pd.read_excel(f, sheet_name=None, header=None).items():
+        pr = norm_prov(hoja)
+        if pr in PROVS:
+            df = df[pd.to_numeric(df[0], errors="coerce").between(2010, 2040)]
+            out += [(pr, int(r[0]), float(r[1])) for _, r in df.iterrows()]
+    return pd.DataFrame(out, columns=["prov", "anio", "poblacion"])
+
+
+def transferencias():
+    """Transferencias presupuestarias de la Administracion Nacional a provincias (Presupuesto Abierto,
+    inciso 5, partidas 5.7 corrientes y 5.8 capital, devengado, millones de pesos corrientes) y
+    Recursos de Origen Nacional (RON, coparticipacion y regimenes especiales)."""
+    T = pd.read_csv(os.path.join(DATA, "transferencias", "tna_por_provincia.csv"))
+    T["prov"] = T.provincia.map(norm_prov)
+    T = T[T.prov.isin(PROVS)]
+    tna = T.groupby(["prov", "anio"]).devengado_millones.sum().rename("tna")
+    cap = T[T.partida_principal == 8].groupby(["prov", "anio"]).devengado_millones.sum().rename("tna_capital")
+    R = pd.read_csv(os.path.join(DATA, "transferencias", "serie_ron_2003_2025.csv"), sep=None, engine="python",
+                    encoding="latin-1")
+    R["monto"] = pd.to_numeric(R.monto.astype(str).str.replace(".", "", regex=False).str.replace(",", "."),
+                               errors="coerce")
+    R["prov"] = R.provincia.map(norm_prov)
+    ron = R[R.prov.isin(PROVS)].groupby(["prov", "ano"]).monto.sum().rename("ron")
+    ron.index.names = ["prov", "anio"]
+    return pd.concat([tna, cap, ron], axis=1).reset_index()
+
+
+def guardar(tablas, nombre):
+    """Guarda un dict {hoja: DataFrame} como Excel y cada hoja como CSV en results/."""
+    with pd.ExcelWriter(os.path.join(RES, nombre + ".xlsx")) as xw:
+        for hoja, t in tablas.items():
+            t.to_excel(xw, sheet_name=hoja[:31], index=False)
+            t.to_csv(os.path.join(RES, "%s__%s.csv" % (nombre, hoja)), index=False)

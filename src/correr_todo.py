@@ -1,0 +1,12 @@
+# -*- coding: utf-8 -*-
+"""Corre todos los analisis en orden y genera results/ (tarda ~10 minutos con N_BOOT=9999)."""
+import os
+import runpy
+import sys
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, AQUI)
+for s in ["01_replica_gg_2009.py", "02_diagnostico_definiciones_2009.py", "03_did_2024.py",
+          "04_panel_provincial.py", "05_canal_fiscal.py", "06_pnc_provincial.py", "07_figuras.py"]:
+    print("\n" + "=" * 90 + "\n" + s + "\n" + "=" * 90)
+    runpy.run_path(os.path.join(AQUI, s), run_name="__main__")
