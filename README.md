@@ -6,6 +6,11 @@ Pablo Santiago Martínez Soler · Maestría en Economía Aplicada (FCE-UBA)
 
 ---
 
+## Trabajo original
+
+- Garganta, S. y Gasparini, L. (2012). *El impacto de un programa social sobre la informalidad laboral: el caso de la AUH en Argentina*. Documento de Trabajo CEDLAS N° 133. [PDF](https://www.cedlas.econo.unlp.edu.ar/wp/wp-content/uploads/doc_cedlas133.pdf)
+- Garganta, S. y Gasparini, L. (2015). *The impact of a social program on labor informality: The case of AUH in Argentina*. Journal of Development Economics, 115, 99-110. [Repositorio CONICET](https://ri.conicet.gov.ar/handle/11336/45924)
+
 ## Pregunta
 
 En enero de 2024 el gobierno nacional duplicó el monto de la Asignación Universal por Hijo (AUH); por el rezago de pago, el primer cobro con el monto nuevo fue en marzo. La AUH llega a los hogares de trabajadores informales y desocupados y se pierde al conseguir un empleo registrado, así que un aumento grande del beneficio podría desincentivar la formalización de quienes tienen hijos.
@@ -118,6 +123,4 @@ docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
 
 ## Referencias
 
-- Garganta, S. y Gasparini, L. (2015). The impact of a social program on labor informality: The case of AUH in Argentina. *Journal of Development Economics*, 115, 99-110.
-- Garganta, S. y Gasparini, L. (2012). El impacto de un programa social sobre la informalidad laboral: el caso de la AUH en Argentina. Documento de Trabajo CEDLAS N° 133.
 - Cameron, A. C., Gelbach, J. B. y Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. *Review of Economics and Statistics*, 90(3), 414-427.
