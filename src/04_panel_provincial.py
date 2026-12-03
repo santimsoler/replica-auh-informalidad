@@ -15,14 +15,17 @@ Errores agrupados por provincia y p-valores de wild cluster bootstrap.
 """
 import numpy as np
 import pandas as pd
-from comun import oede_trimestral, cobertura_auh, ingreso_relativo_eph, mco_fe, PROVS, guardar
+from comun import (oede_trimestral, cobertura_auh, ingreso_relativo_eph, exposicion_eph, mco_fe, PROVS, guardar,
+                   existe_eph, cargar_eph)
 
 OE = oede_trimestral()
 cob = cobertura_auh()
 ing = ingreso_relativo_eph()
-EXPO = pd.concat([cob, ing], axis=1)
+pre = exposicion_eph()
+EXPO = pd.concat([cob, ing, pre], axis=1)
 EXPO["z_cobertura"] = (cob - cob.mean()) / cob.std()
 EXPO["z_pobreza"] = -(ing - ing.mean()) / ing.std()
+EXPO["z_previa"] = (pre - pre.mean()) / pre.std()    # menores en hogares sin empleo registrado, EPH 2022-23
 ultimo = max(zip(OE.anio, OE.trim))
 print("OEDE hasta %dT%d | cobertura AUH: %s | correlacion cobertura-ingreso: %.2f"
       % (ultimo[0], ultimo[1], cob.attrs.get("periodo"), EXPO[["cobertura_auh", "ingreso_relativo"]].corr().iloc[0, 1]))
@@ -43,7 +46,7 @@ FE = ["fe_estac", "tlab"]
 A = P[P.anio >= 2016].copy()
 A["post"] = (A.t >= (2024, 2)).astype(int)
 filas = []
-for expo in ("z_cobertura", "z_pobreza"):
+for expo in ("z_cobertura", "z_previa", "z_pobreza"):
     A["x"] = A.post * A[expo]
     for y, lab in (("ly", "empleo total"), ("ly_sc", "sin construccion")):
         tab, n, G = mco_fe(A.dropna(subset=[y]), y, ["x"], FE, ["x"])
@@ -58,7 +61,7 @@ MEDIDAS = [("creacion AUH (dic-2009)", (2010, 1)), ("AUE embarazo (may-2011)", (
            ("Tarjeta Alimentar (2020-21)", (2021, 1)), ("duplicacion (mar-2024)", (2024, 2))]
 B = P[P.anio >= 2004].copy()
 filas = []
-for expo in ("z_cobertura", "z_pobreza"):
+for expo in ("z_cobertura", "z_previa", "z_pobreza"):
     xs = []
     for i, (nom, t0) in enumerate(MEDIDAS):
         B["m%d" % i] = B[expo] * (B.t >= t0)
@@ -82,12 +85,47 @@ tab["anio"] = anios
 TC = tab[["anio", "coef", "ee_cluster_prov", "p_cluster"]]
 print("\nC. Event study (cobertura AUH x anio, ref. 2023)\n", TC.round(4).to_string(index=False))
 
+# ---------------------------------------------------------------- D. tasa de informalidad provincial (EPH)
+# Proporcion de asalariados sin descuento jubilatorio y de ocupados no registrados por provincia y
+# trimestre (T1 y T2 2019-2026, ponderada con PONDERA); efectos fijos provincia x trimestre y periodo.
+fil = []
+for y in range(2019, 2027):
+    if y == 2020:
+        continue
+    for q in (1, 2):
+        if not existe_eph(y, q):
+            continue
+        d = cargar_eph(y, q)
+        d = d[(d.ESTADO == 1) & d.prov.notna()]
+        asal = d[d.CAT_OCUP == 3]
+        r1 = asal.groupby("prov").apply(lambda x: np.average(x.PP07H != 1, weights=x.PONDERA))
+        r2 = d.groupby("prov").apply(lambda x: np.average(x.formal == 0, weights=x.PONDERA))
+        for pr in r1.index:
+            fil.append((pr, y, q, 100 * r1[pr], 100 * r2[pr]))
+IE = pd.DataFrame(fil, columns=["prov", "anio", "trim", "informalidad_asalariados", "informalidad_ocupados"])
+IE = IE.merge(EXPO, left_on="prov", right_index=True)
+IE["t"] = list(zip(IE.anio, IE.trim))
+IE["tlab"] = IE.anio.astype(str) + "T" + IE.trim.astype(str)
+IE["fe_estac"] = IE.prov + "|q" + IE.trim.astype(str)
+IE["post"] = (IE.t >= (2024, 2)).astype(int)
+filas = []
+for expo in ("z_cobertura", "z_previa", "z_pobreza"):
+    IE["x"] = IE.post * IE[expo]
+    for yv in ("informalidad_asalariados", "informalidad_ocupados"):
+        tab, n, G = mco_fe(IE, yv, ["x"], FE, ["x"])
+        filas.append([expo, yv, *tab.iloc[0, 1:].tolist(), n, G])
+TD = pd.DataFrame(filas, columns=["exposicion", "resultado_pp", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
+                                  "N", "provincias"])
+print("\nD. Tasa de informalidad provincial EPH (puntos porcentuales por 1 DE de exposicion)\n",
+      TD.round(4).to_string(index=False))
+
 # indice descriptivo: empleo total (2023 = 100) por mitad de cobertura
 P["grupo"] = np.where(P.cobertura_auh > P.cobertura_auh.median(), "cobertura AUH alta", "cobertura AUH baja")
 idx = P[P.anio >= 2016].groupby(["grupo", "anio", "trim"]).empleo.sum().reset_index()
 base = idx[idx.anio == 2023].groupby("grupo").empleo.mean()
 idx["indice_2023_100"] = 100 * idx.empleo / idx.grupo.map(base)
 EX = EXPO.reset_index().rename(columns={"index": "prov"})
-guardar({"duplicacion_2024": TA, "medidas_auh": TB, "event_study": TC, "indice_empleo": idx, "exposicion": EX},
+guardar({"duplicacion_2024": TA, "medidas_auh": TB, "event_study": TC, "informalidad_eph": TD, "indice_empleo": idx,
+         "exposicion": EX},
         "04_panel_provincial")
 print("\nListo: results/04_panel_provincial.xlsx")

@@ -75,18 +75,19 @@ especs = [
     ("(7) = (2) sin hogares con pension", D[D.hh_pension == 0], BASE + CTRL, FE2, np.nan, np.nan),
 ]
 filas = []
-for nombre, d, cont, dums, paper, paper_post in especs:
+for i, (nombre, d, cont, dums, paper, paper_post) in enumerate(especs):
     r, _, _ = mco(d, cont, dums)
     b, se, p = r["treat_x_post"]
     tp = r.get("treat_x_dpnc", (np.nan, np.nan, np.nan))
-    filas.append([nombre, b, se, p, r["post"][0] if "post" in r else np.nan, paper, paper_post,
+    me = probit(d, cont, dums, efecto_marginal=True)[1] if i < 3 else (np.nan, np.nan, np.nan)
+    filas.append([nombre, b, se, p, 2.80 * se, *me, r["post"][0] if "post" in r else np.nan, paper, paper_post,
                   tp[0], tp[2], len(d)])
-C2 = pd.DataFrame(filas, columns=["especificacion", "treat_x_post", "ee", "p", "post", "paper_treat_x_post",
+C2 = pd.DataFrame(filas, columns=["especificacion", "mco_treat_x_post", "ee", "p", "efecto_minimo_detectable",
+                                  "probit_efecto_marginal", "ee_em", "p_em", "post", "paper_treat_x_post",
                                   "paper_post", "treat_x_aumento_pnc", "p_treat_x_aumento_pnc", "N"])
-print("\nCUADRO 2 - efecto de la AUH 2009 (MCO; el paper reporta efectos marginales de un probit)\n",
+print("\nCUADRO 2 - efecto de la AUH 2009 (MCO y efecto marginal del probit, que es lo que reporta el paper)\n",
       C2.round(4).to_string(index=False))
 bp, sp, pp = probit(S, BASE + CTRL, FE3)
-print("\nProbit (3): treat x post = %.4f (EE %.4f, p = %.3f)" % (bp, sp, pp))
 
 # ---------------------------------------------------------------- placebos (DT 133, Cuadro 4, 30% mas pobre)
 # Panel A: post = panel 2008-09, con los cuatro paneles previos (paper: 0,0259, ee 0,0401, N = 9.094)

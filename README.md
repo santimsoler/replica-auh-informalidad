@@ -26,32 +26,44 @@ Garganta y Gasparini (2015) estimaron ese desincentivo para la creación de la A
 
 **1. La duplicación de 2024 no muestra efecto sobre la formalización del grupo elegible.**
 
-| Diferencias en diferencias, con hijos × post | Coeficiente | p | N |
-|---|---|---|---|
-| Versión estricta (diseño del paper), sin controles | +0,2 pp | 0,86 | 9.322 |
-| Versión estricta, con controles | +0,3 pp | 0,79 | 9.322 |
-| Versión estricta, sin desocupados | +0,2 pp | 0,90 | 7.939 |
-| Versión ampliada (paneles T1 a T4), con controles | −0,4 pp | 0,67 | 14.645 |
+| Con hijos × post (versión estricta = diseño del paper) | MCO | p | Efecto marginal probit | p | Efecto mínimo detectable | N |
+|---|---|---|---|---|---|---|
+| (1) Sin controles | +0,2 pp | 0,86 | +0,3 pp | 0,81 | 3,5 pp | 9.322 |
+| (2) Controles + efectos fijos de panel y región | +0,2 pp | 0,88 | +0,2 pp | 0,84 | 3,4 pp | 9.322 |
+| (3) Sin desocupados + sector y tamaño de empresa | +0,1 pp | 0,96 | −0,1 pp | 0,93 | 3,9 pp | 7.939 |
+| Versión ampliada (paneles T1 a T4), especificación (2) | −0,5 pp | 0,61 | | | 2,8 pp | 14.645 |
 
-No se rechazan las tendencias paralelas previas (versión estricta: F(2) = 0,87; p = 0,42). Tampoco hay salida diferencial hacia la inactividad. El event study trimestral muestra coeficientes negativos en 2024T3 y 2024T4 (−3,4 y −3,9 pp; p ≈ 0,1), pero no se sostienen: en 2025T1 vuelve a cero (+0,3 pp) y en 2025T2 (−2,8 pp) no es significativo (p = 0,22).
+- **Tendencias previas:** no se rechazan las tendencias paralelas (F(2) = 0,93; p = 0,40).
+- **Inactividad:** no hay salida diferencial hacia la inactividad.
+- **Event study trimestral:** da −3,5 y −4,1 pp en 2024T3 y 2024T4 (p ≈ 0,1), pero no se sostiene: 2025T1 vuelve a cero y 2025T2 (−3,0 pp) no es significativo.
+- **Potencia:** con 80% de potencia, el diseño puede detectar efectos de 3,4 a 3,9 pp. Un efecto como el que el paper estimó para 2009 (−7,7 pp) se habría detectado.
 
 ![Event study 2024](results/figuras/fig3_did_2024_event_study.png)
 
-**2. Tampoco es más fuerte donde la AUH pesa más.**
-- En la EPH, la triple diferencia con la cobertura de AUH de cada provincia da −0,3 pp por desvío estándar de cobertura (p = 0,85).
-- En el empleo asalariado registrado privado (OEDE/SIPA), las provincias con un desvío estándar más de cobertura tienen 1,6% menos de empleo después de la duplicación, pero no es significativo (p de wild bootstrap = 0,36), y sacando la construcción baja a −0,5% (p = 0,67).
+**2. El resultado se sostiene en todas las robusteces y heterogeneidades del paper.**
+- **Robusteces de los Cuadros 3 y 4:** 20% y 40% más pobre, 25-55 años, uno y tres hijos, matching, discontinuidad por edad del hijo menor y definición productiva de formalidad.
+- **Heterogeneidades de los Cuadros 5 y 6:** situación laboral inicial, sexo, cantidad de hijos, y jefes frente a trabajadores secundarios.
+- Ninguna estimación es negativa y significativa al 5%.
+- Tampoco hay pase de trabajadores formales a la informalidad (Cuadro 7): +3,9 pp, p = 0,26.
+
+![Robusteces 2024](results/figuras/fig7_did_2024_robusteces.png)
+
+**3. Tampoco es más fuerte donde la AUH pesa más, ni en el hogar ni en la provincia.**
+- **Hogar:** cuanto más pesa la AUH potencial en el ingreso del hogar, el efecto no se vuelve más negativo; el término de interacción da +1,0 pp por desvío estándar (p = 0,10), con el signo opuesto al esperado. Por cantidad de hijos no hay un patrón.
+- **Provincia (EPH):** la triple diferencia con la exposición de la provincia no es significativa con ninguna medida (cobertura de AUH, menores en hogares sin empleo registrado antes de la duplicación, ingreso relativo).
+- **Provincia (datos administrativos):** las provincias con más cobertura de AUH en 2026 muestran 1,6% menos de empleo registrado privado (OEDE/SIPA; p de *wild bootstrap* = 0,36). Con la exposición medida **antes** de la duplicación, en la EPH 2022-23, ese efecto desaparece (−0,1%, p = 0,91). El −1,6% parece reflejar causalidad inversa: donde cayó el empleo, más hogares pasaron a cobrar AUH. La tasa de informalidad provincial de la EPH tampoco sube en las provincias más expuestas.
 
 ![Empleo provincial](results/figuras/fig5_empleo_provincial.png)
 
-**3. El recorte fiscal no esconde ni fabrica el resultado.** Las transferencias no automáticas pasaron de 14,5% a 3,8% de la coparticipación entre 2023 y 2024. Al incluir la exposición de cada provincia a ese recorte, el coeficiente de la AUH casi no cambia (entre −1,3% y −2,1%, con p de *wild bootstrap* siempre mayor a 0,29).
+**4. El recorte fiscal no esconde ni fabrica el resultado.** Las transferencias no automáticas pasaron de 14,5% a 3,8% de la coparticipación entre 2023 y 2024. Al incluir la exposición de cada provincia a ese recorte, el coeficiente de la cobertura de AUH casi no cambia (entre −1,3% y −2,1%, con p de *wild bootstrap* siempre mayor a 0,29), y con la exposición previa queda en +0,2% (p = 0,87).
 
-**4. Las PNC por invalidez no se asocian con menos empleo formal.** En un panel provincial 2001-2025, más PNC por habitante se asocia con **más** aportantes privados (entre +3% y +6% por desvío estándar en las especificaciones MCO), aunque no de forma robusta: con el instrumento *shift-share* sobre población el efecto es casi nulo (+0,8%).
+**5. Las PNC por invalidez no se asocian con menos empleo formal.** En un panel provincial 2001-2025, más PNC por habitante se asocia con **más** aportantes privados (entre +3% y +6% por desvío estándar en las especificaciones MCO), aunque no de forma robusta: el instrumento *shift-share* da +3,0% (p = 0,04) con la base de asalariados de 2003 y +0,8% (p = 0,82) con la base de población.
 
 ## Estado de la réplica de 2009
 
 **La muestra se reproduce, el resultado no.** Con los datos de 2005-2011:
 - el N (17.044 contra 16.635) y las características de tratados y controles quedan muy cerca de las del paper;
-- el efecto de la AUH de 2009 no aparece: +0,5 pp (p = 0,64), contra −7,7 pp en el paper.
+- el efecto de la AUH de 2009 no aparece: el efecto marginal del probit da +0,5 pp (p = 0,69), contra −7,7 pp en el paper.
 
 La diferencia está en el grupo de control. En el paper, la tasa de formalización de los informales sin hijos sube unos 11 puntos después de 2009. En los microdatos públicos se mantiene entre 5,6% y 8,4%, y con ninguna de las definiciones de formalidad probadas aparece un salto posterior a 2009 (el cambio va de −0,8 a +1,8 pp).
 
@@ -63,16 +75,18 @@ El detalle de lo probado y las preguntas pendientes para los autores está en la
 
 | Análisis | Datos | Especificación |
 |---|---|---|
-| Réplica 2009 | EPH 1er semestre 2005-2011 | Seis paneles anuales, una observación por persona; MCO con errores agrupados por hogar; probit; placebos 2007 y 2008 |
+| Réplica 2009 | EPH 1er semestre 2005-2011 | Seis paneles anuales, una observación por persona; MCO y efecto marginal de un probit (Puhani, 2012), errores agrupados por hogar; placebos como en el Cuadro 4 del paper |
 | Controles por PNC (2009) | EPH + BESS | Pensión en el hogar; PNC por invalidez provincial cada 100 habitantes (nivel, aumento e interacción con el tratamiento) |
-| Duplicación 2024, versión estricta | EPH 1er semestre 2019-2026 | Igual a la réplica; sin paneles 2020-21 (pandemia); panel 2023-24 de transición, excluido o asignado a pre/post como robustez |
+| Duplicación 2024, versión estricta | EPH 1er semestre 2019-2026 | Mismas especificaciones (1)-(3) y controles que el paper. Decisiones propias: sin paneles 2020-21 (pandemia); panel 2023-24 de transición, excluido o asignado a pre/post como robustez |
+| Duplicación 2024, robusteces | EPH | Cuadros 3 a 7 del paper: 20% y 40% más pobre, 25-55 años, 1 y 3 hijos, matching, discontinuidad (hijo menor de 16-17 contra 19-21 años), heterogeneidad por situación laboral, sexo, hijos y jefe; formales que pasan a la informalidad; definición productiva |
 | Duplicación 2024, versión ampliada | EPH T1 a T4 2019-2026 | Paneles trimestrales clasificados según la fecha de la 2da observación respecto de marzo de 2024; event study |
-| Heterogeneidad (EPH) | EPH + BESS | Triple diferencia con la cobertura de AUH (o el ingreso relativo) de la provincia; efectos fijos provincia × panel |
-| Heterogeneidad (administrativa) | OEDE/SIPA 2004-2026 | Log del empleo registrado privado; efectos fijos provincia × trimestre del año y trimestre; exposición × post; un escalón por medida de la AUH (2009, 2011, 2015, 2020-21, 2024) |
+| Dosis en el hogar | EPH + monto de la AUH | Peso de la AUH potencial (monto × hijos, hasta 5) en el ingreso total del hogar, estandarizado por panel; cantidad de hijos |
+| Heterogeneidad provincial (EPH) | EPH + BESS | Triple diferencia con tres medidas de exposición (cobertura de AUH 2026; menores en hogares sin empleo registrado, EPH 2022-23; ingreso relativo); efectos fijos provincia × panel; errores por hogar y por provincia |
+| Heterogeneidad provincial (administrativa) | OEDE/SIPA 2004-2026; EPH | Log del empleo registrado privado y tasa de informalidad provincial; efectos fijos provincia × trimestre del año y trimestre; exposición × post; un escalón por medida de la AUH (2009, 2011, 2015, 2020-21, 2024) |
 | Canal fiscal | Presupuesto Abierto, RON, OEDE | Exposición a la AUH y al recorte de transferencias no automáticas en la misma regresión |
 | PNC por invalidez | BESS | Panel provincial 2001-2025 con efectos fijos; rezagos, *lead*, tendencias y 2SLS *shift-share* |
 
-En los paneles provinciales (24 jurisdicciones) los p-valores se calculan con *wild cluster bootstrap* (pesos Rademacher, nulo impuesto, 9.999 repeticiones), además de los errores agrupados por provincia.
+En los paneles provinciales (24 jurisdicciones) los p-valores se calculan con *wild cluster bootstrap* (pesos Rademacher, nulo impuesto, 9.999 repeticiones), además de los errores agrupados por provincia. El efecto mínimo detectable es 2,8 veces el error estándar (80% de potencia, 5% a dos colas).
 
 ## Datos
 
@@ -81,6 +95,7 @@ En los paneles provinciales (24 jurisdicciones) los p-valores se calculan con *w
 | INDEC, EPH continua | Microdatos individuales y de hogares | 2005-2011 y 2019-2026T2 |
 | Ministerio de Trabajo, OEDE (SIPA) | Asalariados registrados privados por provincia y rama | 1996T1-2026T1 |
 | Secretaría de Seguridad Social, BESS por jurisdicción | Titulares de AUH (mayo de 2026), PNC por invalidez, aportantes privados | 1994-2026 |
+| datos.gob.ar (serie 165.1_AAUH_0_0_3) | Monto mensual de la AUH, promedio anual | 2010-2025 |
 | Ministerio de Economía, Presupuesto Abierto | Transferencias a provincias, partidas 5.7 y 5.8, devengado | 2010-2026 |
 | Ministerio de Economía, DNAP | Recursos de origen nacional (coparticipación) | 2003-2025 |
 | INDEC | Proyecciones de población por provincia | 2010-2040 |
@@ -104,8 +119,8 @@ descargas/descargar_datos.py          descarga de todas las fuentes
 src/comun.py                          lectura de datos, armado de paneles EPH y estimadores
 src/01_replica_gg_2009.py             réplica de Garganta y Gasparini + controles por PNC
 src/02_diagnostico_definiciones_2009.py   definiciones legal y productiva de formalidad
-src/03_did_2024.py                    duplicación 2024: versión estricta, ampliada y triple diferencia
-src/04_panel_provincial.py            empleo registrado provincial: duplicación y medidas de la AUH
+src/03_did_2024.py                    duplicación 2024: estricta, ampliada, robusteces, heterogeneidad, dosis
+src/04_panel_provincial.py            empleo e informalidad provincial: duplicación y medidas de la AUH
 src/05_canal_fiscal.py                exposición a la AUH vs. recorte de transferencias
 src/06_pnc_provincial.py              PNC por invalidez y empleo registrado
 src/07_figuras.py                     figuras
@@ -117,10 +132,11 @@ docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
 
 - La EPH no identifica a los beneficiarios de la AUH: el tratamiento es la elegibilidad potencial (tener hijos menores), como en el paper.
 - La EPH cubre solo 31 aglomerados urbanos; en las provincias con un solo aglomerado, la información representa a la capital.
-- La cobertura de AUH por provincia es de mayo de 2026, posterior a la duplicación.
+- La cobertura de AUH por provincia del BESS es de mayo de 2026, posterior a la duplicación; por eso se usa también una exposición previa construida con la EPH 2022-23 (correlación de 0,79 con la anterior).
 - Con 24 provincias, los paneles administrativos tienen poca potencia; por eso se reportan p-valores de *wild bootstrap*.
 - La duplicación coincidió con una recesión (2024). Los efectos fijos de tiempo la absorben en la medida en que afectó por igual a tratados y controles.
 
 ## Referencias
 
+- Puhani, P. A. (2012). The treatment effect, the cross difference, and the interaction term in nonlinear "difference-in-differences" models. *Economics Letters*, 115(1), 85-87.
 - Cameron, A. C., Gelbach, J. B. y Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. *Review of Economics and Statistics*, 90(3), 414-427.

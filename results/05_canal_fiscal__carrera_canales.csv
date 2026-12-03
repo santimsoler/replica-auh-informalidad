@@ -17,3 +17,7 @@ especificacion,variable,coef,ee_cluster_prov,p_cluster,p_wild,N,provincias
 "(9) sin construccion, + dependencia + recorte",post_x_cobertura_auh,-0.003809411824283981,0.01011041734851903,0.709790264275899,0.7275,888,24
 "(9) sin construccion, + dependencia + recorte",post_x_dependencia_tna_ron,-0.0011388165693027425,0.0073708006991355934,0.8785603192996536,0.9014,888,24
 "(9) sin construccion, + dependencia + recorte",post_x_recorte_tna,-0.004377592308840455,0.007925151583152238,0.5860253037718501,0.6193,888,24
+"(10) exposicion previa (EPH 2022-23), sola",post_x_menores_hogares_informales,-0.0012134077647912205,0.013460637383551584,0.9289525083666299,0.9057,888,24
+(11) exposicion previa + dependencia + recorte,post_x_menores_hogares_informales,0.0021930362175240177,0.013026224399931625,0.8677753486007208,0.8732,888,24
+(11) exposicion previa + dependencia + recorte,post_x_dependencia_tna_ron,-0.0014810597495970915,0.010419923418218565,0.8882093127333329,0.9035,888,24
+(11) exposicion previa + dependencia + recorte,post_x_recorte_tna,-0.01672192303396244,0.012552598961918245,0.1958617553909482,0.2344,888,24

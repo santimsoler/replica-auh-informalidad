@@ -4,7 +4,7 @@ Esta nota documenta el intento de reproducir los resultados de
 
 > Garganta, S. y Gasparini, L. (2015). *The impact of a social program on labor informality: The case of AUH in Argentina*. Journal of Development Economics, 115, 99-110. Versión en castellano: *El impacto de un programa social sobre la informalidad laboral: el caso de la AUH en Argentina*, Documento de Trabajo CEDLAS N° 133.
 
-con los microdatos públicos de la EPH continua. Los valores de referencia del paper se toman del Documento de Trabajo N° 133 (Cuadros 1, 2 y 4 y Figura 1); el documento reporta efectos marginales de un probit, y la réplica, MCO. Código: [`src/01_replica_gg_2009.py`](../src/01_replica_gg_2009.py) y [`src/02_diagnostico_definiciones_2009.py`](../src/02_diagnostico_definiciones_2009.py).
+con los microdatos públicos de la EPH continua. Los valores de referencia del paper se toman del Documento de Trabajo N° 133 (Cuadros 1, 2 y 4 y Figura 1); el documento reporta efectos marginales de un probit, y la réplica reporta MCO y el efecto marginal del probit. Código: [`src/01_replica_gg_2009.py`](../src/01_replica_gg_2009.py) y [`src/02_diagnostico_definiciones_2009.py`](../src/02_diagnostico_definiciones_2009.py).
 
 ## 1. Construcción de la muestra
 
@@ -37,21 +37,21 @@ Siguiendo la sección 4 del documento de trabajo:
 
 Contar dos veces a quien aparece en T1 y T2 inflaba la muestra a 19.598 observaciones, casi igual a la del 40% más pobre del paper (19.838). Con una observación por persona y panel, el N queda 2,5% por encima del publicado.
 
-La única diferencia apreciable es el ingreso per cápita del grupo de control (206 contra 164 pesos), que sugiere que la variable o el método de deciles no es exactamente el mismo.
+Las diferencias apreciables son el ingreso per cápita (161 contra 140 pesos en los tratados y 206 contra 164 en el control) y el tamaño del grupo de control (2.217 contra 1.930, unos 15% más). Sugieren que la variable o el método de deciles no es exactamente el mismo.
 
 ## 3. Lo que no se reproduce: la evolución del grupo de control
 
-| | Réplica (MCO) | Paper (efectos marginales probit) |
-|---|---|---|
-| Con hijos × Post, (1) sin controles | +0,005 (p = 0,64) | −0,0765*** |
-| Con hijos × Post, (2) con controles | +0,006 (p = 0,61) | −0,0695*** |
-| Con hijos × Post, (3) sin desocupados | +0,014 (p = 0,25) | −0,0821*** |
-| Post (cambio del grupo sin hijos), (1) | +0,001 | +0,108*** |
-| Tendencias paralelas previas | F(3) = 2,05; p = 0,11 | sin test formal; el texto describe trayectorias "casi idénticas" |
-| Placebo, post = 2008-09 | +0,032 (p = 0,04; N = 9.778) | +0,026 (ee 0,040; N = 9.094) |
-| Placebo, post = 2007-08 (paneles 2005-08) | +0,026 (p = 0,12; N = 7.342) | −0,009 (ee 0,032; N = 6.992) |
+| | Réplica, MCO | Réplica, efecto marginal probit | Paper, efecto marginal probit |
+|---|---|---|---|
+| Con hijos × Post, (1) sin controles | +0,005 (p = 0,64) | +0,005 (p = 0,69) | −0,0765*** |
+| Con hijos × Post, (2) con controles | +0,006 (p = 0,61) | +0,007 (p = 0,57) | −0,0695*** |
+| Con hijos × Post, (3) sin desocupados | +0,014 (p = 0,25) | +0,014 (p = 0,27) | −0,0821*** |
+| Post (cambio del grupo sin hijos), (1) | +0,001 | | +0,108*** |
+| Tendencias paralelas previas | F(3) = 2,05; p = 0,11 | | sin test formal; el texto describe trayectorias "casi idénticas" |
+| Placebo, post = 2008-09 | +0,032 (p = 0,04; N = 9.778) | | +0,026 (ee 0,040; N = 9.094) |
+| Placebo, post = 2007-08 (paneles 2005-08) | +0,026 (p = 0,12; N = 7.342) | | −0,009 (ee 0,032; N = 6.992) |
 
-En el paper, el efecto surge porque la tasa de formalización del grupo **sin** hijos sube unos 11 puntos después de 2009 (Post = 0,108), mientras la del grupo con hijos queda estable. En los microdatos públicos, la tasa del grupo sin hijos queda entre 5,6% y 8,4% en todos los paneles; no hay salto en 2010-2011. Los placebos sí se parecen: el de 2008 da un coeficiente positivo de magnitud similar a la del paper (+0,032 contra +0,026), aunque con un error estándar menor.
+En el paper, el efecto surge porque la tasa de formalización del grupo **sin** hijos sube unos 11 puntos después de 2009 (Post = 0,108), mientras la del grupo con hijos queda estable. En los microdatos públicos, la tasa del grupo sin hijos queda entre 5,6% y 8,4% en todos los paneles; no hay salto en 2010-2011. El placebo de 2008 sí se parece: da un coeficiente positivo de magnitud similar a la del paper (+0,032 contra +0,026), aunque con un error estándar menor. El de 2007 tiene signo opuesto (+0,026 contra −0,009).
 
 | Panel | Sin hijos (%) | Con hijos (%) |
 |---|---|---|
@@ -61,6 +61,8 @@ En el paper, el efecto surge porque la tasa de formalización del grupo **sin** 
 | 2008-2009 | 5,6 | 9,4 |
 | 2009-2010 | 6,7 | 7,7 |
 | 2010-2011 | 7,2 | 10,2 |
+
+El efecto marginal del probit es el efecto del tratamiento sobre los tratados en la escala de probabilidad (Puhani, 2012), con error estándar por método delta.
 
 ## 4. Qué se probó para encontrar la diferencia
 

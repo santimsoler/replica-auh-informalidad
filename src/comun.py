@@ -62,7 +62,8 @@ def norm_prov(s):
 # ---------------------------------------------------------------------------------------------
 COLS_EPH = ["CODUSU", "NRO_HOGAR", "COMPONENTE", "REGION", "AGLOMERADO", "CH03", "CH04", "CH06",
             "CH07", "CH08", "NIVEL_ED", "ESTADO", "CAT_OCUP", "PP07H", "PP07I", "PP07G1", "PP07G2",
-            "PP07G3", "PP07G4", "PP04A", "PP04C", "PP04C99", "PP04B_COD", "IPCF", "DECCFR", "V2_M"]
+            "PP07G3", "PP07G4", "PP04A", "PP04C", "PP04C99", "PP04B_COD", "IPCF", "ITF", "DECCFR", "V2_M",
+            "PONDERA"]
 _cache = {}
 
 
@@ -111,19 +112,21 @@ def cargar_eph(y, q):
     df["n_kids"] = g.CH06.transform(lambda s: (s < 18).sum())
     df["hh_size"] = g.COMPONENTE.transform("count")
     df["hh_pension"] = g.V2_M.transform(lambda s: (s.fillna(0) > 0).max()).astype(int)
+    df["edad_menor_hijo"] = df.CH06.where(df.CH03 == 3).groupby(df.hid).transform("min")
+    df["edad_menor"] = g.CH06.transform("min")
     df["prov"] = df.AGLOMERADO.map(AGLO_PROV)
     _cache[(y, q)] = df
     return df
 
 
-def panel_eph(y, q, informal="formal", resultado="formal"):
+def panel_eph(y, q, informal="formal", resultado="formal", decil_max=3):
     """Panel (y, q) -> (y+1, q): personas de 18-70 anios, desocupadas o informales, en hogares sin
     miembros formales, deciles 1-3 de IPCF y sin educacion superior (muestra de Garganta y Gasparini).
     La persona se empareja por hogar y componente y se exige mismo sexo y edad coherente."""
     a = cargar_eph(y, q)
     b = cargar_eph(y + 1, q)
     a = a[a.CH06.between(18, 70) & a.ESTADO.isin([1, 2]) & (a[informal] == 0) & (a["hh_" + informal] == 0)
-          & a.DECCFR.between(1, 3) & a.NIVEL_ED.isin([1, 2, 3, 4, 7])]
+          & a.DECCFR.between(1, decil_max) & a.NIVEL_ED.isin([1, 2, 3, 4, 7])]
     cols_b = list(dict.fromkeys(["pid", "CH04", "CH06", "ESTADO", "CAT_OCUP", "formal", "formal_prod", resultado]))
     m = a.merge(b[cols_b], on="pid", suffixes=("", "_1"))
     m = m[(m.CH04 == m.CH04_1) & (m.CH06_1 - m.CH06).between(0, 2)].copy()
@@ -192,8 +195,11 @@ def mco(df, cont, dums=(), y="y", grupo="hid"):
     return {n: (b[i], se[i], p[i]) for i, n in enumerate(nombres)}, V, nombres
 
 
-def probit(df, cont, dums=(), y="y", grupo="hid", var="treat_x_post"):
-    """Probit con errores agrupados; devuelve coeficiente, ee y p de `var`."""
+def probit(df, cont, dums=(), y="y", grupo="hid", var="treat_x_post", efecto_marginal=False):
+    """Probit con errores agrupados; devuelve coeficiente, ee y p de `var`. Con efecto_marginal=True
+    devuelve ademas el efecto del tratamiento sobre los tratados en la escala de probabilidad
+    (Puhani 2012): promedio, entre tratados en el periodo post, de Phi(xb) - Phi(xb - b_var), con
+    error estandar por metodo delta."""
     X, nombres = matriz(df, cont, dums)
     yv = df[y].values.astype(float)
     g = pd.factorize(df[grupo])[0]
@@ -213,9 +219,21 @@ def probit(df, cont, dums=(), y="y", grupo="hid", var="treat_x_post"):
     phi = stats.norm.pdf(xb)
     Hinv = np.linalg.pinv((X * (phi ** 2 / (pr * (1 - pr)))[:, None]).T @ X)
     M, G = _meat(X * (phi * (yv - pr) / (pr * (1 - pr)))[:, None], g)
-    se = np.sqrt(np.diag(Hinv @ M @ Hinv))
+    V = Hinv @ M @ Hinv
+    se = np.sqrt(np.diag(V))
     j = nombres.index(var)
-    return b[j], se[j], 2 * stats.t.sf(abs(b[j] / se[j]), G - 1)
+    coef = (b[j], se[j], 2 * stats.t.sf(abs(b[j] / se[j]), G - 1))
+    if not efecto_marginal:
+        return coef
+    sel = X[:, j] == 1
+    Xs = X[sel]
+    xb1 = Xs @ b
+    xb0 = xb1 - b[j]
+    me = np.mean(stats.norm.cdf(xb1) - stats.norm.cdf(xb0))
+    grad = (stats.norm.pdf(xb1)[:, None] * Xs).mean(0) - (stats.norm.pdf(xb0)[:, None] * Xs).mean(0)
+    grad[j] = np.mean(stats.norm.pdf(xb1))
+    se_me = np.sqrt(grad @ V @ grad)
+    return coef, (me, se_me, 2 * stats.t.sf(abs(me / se_me), G - 1))
 
 
 def wald(res, V, nombres, vars_):
@@ -401,6 +419,24 @@ def transferencias():
     ron = R[R.prov.isin(PROVS)].groupby(["prov", "ano"]).monto.sum().rename("ron")
     ron.index.names = ["prov", "anio"]
     return pd.concat([tna, cap, ron], axis=1).reset_index()
+
+
+def monto_auh():
+    """Monto mensual de la AUH por hijo, promedio anual (datos.gob.ar, serie 165.1_AAUH_0_0_3)."""
+    return pd.read_csv(os.path.join(DATA, "auh", "monto_auh_anual.csv")).set_index("anio").monto_auh_promedio_anual
+
+
+def exposicion_eph(anios=(2022, 2023)):
+    """Exposicion provincial PREVIA a la duplicacion, construida con la EPH: proporcion de menores de 18
+    que viven en hogares sin ningun miembro con empleo registrado (potenciales titulares de AUH),
+    ponderada con PONDERA, promedio de T1 y T2 de los anios indicados."""
+    out = []
+    for y in anios:
+        for q in (1, 2):
+            d = cargar_eph(y, q)
+            k = d[(d.CH06 < 18) & d.prov.notna()]
+            out.append(k.groupby("prov").apply(lambda x: np.average(x.hh_formal == 0, weights=x.PONDERA)))
+    return pd.concat(out, axis=1).mean(axis=1).rename("menores_en_hogares_informales")
 
 
 def guardar(tablas, nombre):

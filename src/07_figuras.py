@@ -61,11 +61,11 @@ fig, axs = plt.subplots(1, 2, figsize=(8.6, 3.4), gridspec_kw={"width_ratios": [
 ax = axs[0]
 etq = ["(1) sin\ncontroles", "(2) con\ncontroles", "(3) sin\ndesocupados"]
 ax.barh([i + 0.18 for i in range(3)], 100 * c.paper_treat_x_post, height=0.32, color=TEXTO2, label="Paper")
-ax.barh([i - 0.18 for i in range(3)], 100 * c.treat_x_post, height=0.32, color=AZUL, label="Réplica")
+ax.barh([i - 0.18 for i in range(3)], 100 * c.probit_efecto_marginal, height=0.32, color=AZUL, label="Réplica")
 ax.set_yticks(range(3), etq)
 ax.invert_yaxis()
 ax.axvline(0, color=TEXTO, lw=0.8)
-ax.set_xlabel("Con hijos x Post (puntos porcentuales)")
+ax.set_xlabel("Con hijos x Post, efecto marginal probit (pp)")
 ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, fontsize=8.5)
 titulo(ax, "Efecto de la AUH 2009\n")
 ax = axs[1]
@@ -87,7 +87,7 @@ plt.close(fig)
 
 # 3. 2024: event study (ampliada) y tasas (estricta) --------------------------------------------
 ev = leer("03_did_2024", "event_study")
-b = ev[ev.version == "B. ampliada T1-T4"].reset_index(drop=True)
+b = ev[ev.version == "ampliada T1-T4"].reset_index(drop=True)
 fig, ax = plt.subplots(figsize=(8.2, 3.8))
 xs = range(len(b))
 col = [AZUL if e == "post" else TEXTO2 for e in b.etapa]
@@ -107,7 +107,7 @@ fig.savefig(os.path.join(FIG, "fig3_did_2024_event_study.png"))
 plt.close(fig)
 
 ta = leer("03_did_2024", "tasas")
-a = ta[ta.version == "A. estricta"].reset_index(drop=True)
+a = ta[ta.version == "estricta"].reset_index(drop=True)
 fig, ax = plt.subplots(figsize=(7.2, 3.6))
 x = list(a.panel)
 d1, d2 = desplazamientos(a.tasa_con_hijos.iloc[-1], a.tasa_sin_hijos.iloc[-1])
@@ -160,3 +160,45 @@ titulo(ax, "Canal AUH y canal fiscal en la misma regresión",
 fig.savefig(os.path.join(FIG, "fig6_canal_fiscal.png"))
 plt.close(fig)
 print("Figuras en results/figuras/")
+
+# 6. 2024: todas las estimaciones frente al efecto de 2009 del paper ------------------------------
+pr = leer("03_did_2024", "principal")
+rb = leer("03_did_2024", "robustez")
+ht = leer("03_did_2024", "heterogeneidad")
+filas = []
+for _, r in pr[pr.version == "estricta"].head(3).iterrows():
+    filas.append(("Principal", "Estricta " + r.especificacion.split(" ")[0], r.mco_treat_x_post, r.ee))
+for _, r in pr[pr.version == "ampliada T1-T4"].iterrows():
+    if r.especificacion.startswith("(2)"):
+        filas.append(("Principal", "Ampliada T1-T4 (2)", r.mco_treat_x_post, r.ee))
+for _, r in rb.iterrows():
+    filas.append(("Robustez (paper, Cuadros 3-4)", r.chequeo, r.coef, r.ee))
+for _, r in ht.iterrows():
+    filas.append(("Heterogeneidad (Cuadros 5-6)", r.grupo, r.coef, r.ee))
+F = pd.DataFrame(filas, columns=["bloque", "etq", "coef", "ee"])
+F = F[F.ee < 0.06].reset_index(drop=True)          # se omiten estimaciones con muestras muy chicas
+fig, ax = plt.subplots(figsize=(8.2, 0.32 * len(F) + 1.6))
+ypos, etqs, y0 = [], [], 0
+for bloque, g in F.groupby("bloque", sort=False):
+    ax.text(-0.215, y0 - 0.2, bloque, fontsize=9, fontweight="bold", color=TEXTO, va="center",
+            transform=ax.get_yaxis_transform())
+    y0 += 1
+    for _, r in g.iterrows():
+        ax.plot([100 * (r.coef - 1.96 * r.ee), 100 * (r.coef + 1.96 * r.ee)], [y0, y0], color=AZUL, lw=2,
+                solid_capstyle="round")
+        ax.scatter(100 * r.coef, y0, color=AZUL, s=28, zorder=3, edgecolor="white", linewidth=1)
+        ypos.append(y0)
+        etqs.append(r.etq)
+        y0 += 1
+    y0 += 0.4
+ax.axvline(0, color=TEXTO, lw=0.8)
+ax.axvline(-7.65, color=NARANJA, lw=1.5, ls="--")
+ax.text(-7.9, -0.6, "AUH 2009 según el paper (−7,7 pp)", fontsize=8.5, color=TEXTO, ha="right")
+ax.set_yticks(ypos, etqs, fontsize=8.5)
+ax.set_ylim(y0, -1.2)
+ax.set_xlabel("Con hijos × post (pp), intervalo del 95%")
+titulo(ax, "Duplicación 2024: todas las estimaciones",
+       "EPH, diseño de Garganta y Gasparini. Solo la discontinuidad (N = 645, muy imprecisa) incluye el efecto de 2009.")
+fig.savefig(os.path.join(FIG, "fig7_did_2024_robusteces.png"))
+plt.close(fig)
+print("Figura 7 lista")

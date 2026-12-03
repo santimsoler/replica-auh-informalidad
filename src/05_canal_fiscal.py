@@ -11,7 +11,7 @@ Modelo: log(empleo)_pt = a_{p,trim} + d_t + b1 zAUH x post + b2 zFISCAL x post (
 """
 import numpy as np
 import pandas as pd
-from comun import oede_trimestral, cobertura_auh, transferencias, poblacion, mco_fe, guardar
+from comun import oede_trimestral, cobertura_auh, exposicion_eph, transferencias, poblacion, mco_fe, guardar
 
 OE = oede_trimestral()
 F = transferencias().merge(poblacion(), on=["prov", "anio"], how="left")
@@ -26,6 +26,7 @@ def prom(col, a0, a1):
 
 
 E = cobertura_auh().to_frame()
+E["menores_hogares_informales"] = exposicion_eph()       # exposicion a la AUH previa (EPH 2022-23)
 E["dependencia_tna_ron"] = prom("tna_ron", 2021, 2023)
 E["dependencia_per_capita"] = prom("tna_pc_rel", 2021, 2023)
 E["recorte_tna"] = -(np.log(prom("tna_ron", 2024, 2025)) - np.log(prom("tna_ron", 2022, 2023)))
@@ -44,7 +45,8 @@ P["fe_estac"] = P.prov + "|q" + P.trim.astype(str)
 P["post"] = (P.t >= (2024, 2)).astype(int)
 P["ly"] = np.log(P.empleo)
 P["ly_sc"] = np.log(P.empleo_sin_constr)
-for c in ["cobertura_auh", "dependencia_tna_ron", "dependencia_per_capita", "recorte_tna", "recorte_capital"]:
+for c in ["cobertura_auh", "menores_hogares_informales", "dependencia_tna_ron", "dependencia_per_capita",
+          "recorte_tna", "recorte_capital"]:
     P["post_x_" + c] = P.post * P["z_" + c]
 P = P.merge(F[["prov", "anio", "tna_ron"]], on=["prov", "anio"], how="left")
 P["log_tna_ron"] = np.log(P.tna_ron)
@@ -59,7 +61,10 @@ especs = [("(1) solo AUH", "ly", [A], P),
           ("(7) + TNA/RON anual (hasta 2025T4)", "ly", [A, "log_tna_ron"], P[P.anio <= 2025]),
           ("(8) sin construccion, solo AUH", "ly_sc", [A], P),
           ("(9) sin construccion, + dependencia + recorte", "ly_sc",
-           [A, "post_x_dependencia_tna_ron", "post_x_recorte_tna"], P)]
+           [A, "post_x_dependencia_tna_ron", "post_x_recorte_tna"], P),
+          ("(10) exposicion previa (EPH 2022-23), sola", "ly", ["post_x_menores_hogares_informales"], P),
+          ("(11) exposicion previa + dependencia + recorte", "ly",
+           ["post_x_menores_hogares_informales", "post_x_dependencia_tna_ron", "post_x_recorte_tna"], P)]
 filas = []
 for nombre, y, xs, d in especs:
     d = d.dropna(subset=[y] + xs)
