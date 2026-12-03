@@ -21,6 +21,7 @@ B = B.sort_values(["prov", "anio"])
 b03 = B[B.anio == 2003].set_index("prov")
 pob10 = POB[POB.anio == 2010].set_index("prov").poblacion
 B["ly"] = np.log(B.aportantes)
+B["pob10"] = B.prov.map(pob10)
 B["V0"] = 100 * B.pnc_inv / B.prov.map(b03.aportantes)
 B["V1"] = 100 * B.pnc_inv / B.prov.map(pob10)
 B["V2"] = 100 * B.pnc_inv / B.poblacion
@@ -53,8 +54,8 @@ def iv(d, x, z):
     return b, se, 2 * stats.t.sf(abs(b / se), G - 1), np.nan, F_, len(d)
 
 
-def ols(d, xs, var):
-    tab, n, _ = mco_fe(d, "ly", xs, FE, [var])
+def ols(d, xs, var, peso=None):
+    tab, n, _ = mco_fe(d, "ly", xs, FE, [var], peso=peso)
     r = tab.iloc[0]
     return r.coef, r.ee_cluster_prov, r.p_cluster, r.p_wild, np.nan, n
 
@@ -65,6 +66,8 @@ for ver, a0 in (("V0", 2001), ("V1", 2001), ("V2", 2010)):
     L = "L1_" + ver
     Dl = D.dropna(subset=[L])
     corr = [("contemporaneo", lambda: ols(D, [ver], ver)),
+            ("contemporaneo, ponderado por poblacion 2010", lambda: ols(D, [ver], ver, "pob10")),
+            ("rezago t-1, ponderado por poblacion 2010", lambda: ols(Dl, [L], L, "pob10")),
             ("rezago t-1", lambda: ols(Dl, [L], L)),
             ("rezago t-1 + tendencias provinciales", lambda: ols(Dl, [L] + TR, L)),
             ("rezago t-1 sin Formosa", lambda: ols(Dl[Dl.prov != "formosa"], [L], L)),

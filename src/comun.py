@@ -248,15 +248,17 @@ def wald(res, V, nombres, vars_):
 # ---------------------------------------------------------------------------------------------
 # Paneles provinciales: efectos fijos de alta dimension, cluster por provincia y wild bootstrap
 # ---------------------------------------------------------------------------------------------
-def demean(M, fes, tol=1e-11, maxit=5000):
+def demean(M, fes, tol=1e-11, maxit=5000, w=None):
+    """Quita los efectos fijos por proyecciones alternadas (medias ponderadas si se pasa w)."""
     M = M.astype(float).copy()
+    w = np.ones(len(M)) if w is None else np.asarray(w, float)
     codes = [pd.factorize(f)[0] for f in fes]
     for _ in range(maxit):
         old = M.copy()
         for c in codes:
-            n = np.bincount(c)
+            n = np.bincount(c, weights=w)
             for j in range(M.shape[1]):
-                M[:, j] -= (np.bincount(c, weights=M[:, j]) / n)[c]
+                M[:, j] -= (np.bincount(c, weights=w * M[:, j]) / n)[c]
         if np.max(np.abs(M - old)) < tol:
             break
     return M
@@ -268,11 +270,15 @@ def _cr1(X, u, g, bread):
     return G / (G - 1) * (n - 1) / (n - p) * bread @ M @ bread
 
 
-def mco_fe(df, y, xvars, fes, reportar, boot=True, semilla=2026):
+def mco_fe(df, y, xvars, fes, reportar, boot=True, semilla=2026, peso=None):
     """MCO con efectos fijos (proyeccion alternada), errores agrupados por provincia y p-valor de
-    wild cluster bootstrap-t con el nulo impuesto (pesos Rademacher), adecuado con pocos clusters."""
+    wild cluster bootstrap-t con el nulo impuesto (pesos Rademacher), adecuado con pocos clusters.
+    peso: nombre de una columna para estimar por minimos cuadrados ponderados (p. ej. poblacion)."""
     rng = np.random.default_rng(semilla)
-    M = demean(np.column_stack([df[y].values] + [df[v].values for v in xvars]), [df[f].values for f in fes])
+    w = None if peso is None else df[peso].values.astype(float) / df[peso].mean()
+    M = demean(np.column_stack([df[y].values] + [df[v].values for v in xvars]), [df[f].values for f in fes], w=w)
+    if w is not None:
+        M = M * np.sqrt(w)[:, None]
     yt, X = M[:, 0], M[:, 1:]
     g = pd.factorize(df["prov"])[0]
     G = len(np.unique(g))
@@ -346,6 +352,16 @@ def cobertura_auh():
     s = (d.auh / (d.auh + d.rd + d.mono)).rename("cobertura_auh")
     s.attrs["periodo"] = periodo
     return s
+
+
+def titulares_auh():
+    """Titulares de AUH por jurisdiccion (BESS por jurisdiccion, cuadro 5.9, mismo periodo que cobertura_auh)."""
+    d = pd.read_excel(os.path.join(DATA, "bess", "boletin_provincias_aaff_2026.xlsx"), sheet_name="5.9",
+                      header=None)
+    d = d.iloc[7:31, [0, 5]]
+    d.columns = ["prov", "auh"]
+    d["prov"] = d.prov.map(norm_prov)
+    return d[d.prov.isin(PROVS)].set_index("prov").auh.astype(float).rename("titulares_auh")
 
 
 def ingreso_relativo_eph(anios=(2019, 2021, 2022, 2023)):

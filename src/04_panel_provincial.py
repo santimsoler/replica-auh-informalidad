@@ -15,12 +15,16 @@ D. Tasa de informalidad provincial de la EPH (asalariados, asalariados privados,
 E. Empleo publico provincial (planta ocupada de la APNF de cada provincia, anual 2017-2025):
    control, empleo registrado privado + publico provincial como resultado, y empleo publico como resultado.
    No hay series de empleo municipal por provincia; el empleo publico nacional no se incluye.
+F. Beneficios incompatibles con el empleo formal: AUH + PNC por invalidez por habitante, y AUH y PNC
+   por separado en la misma regresion; cambio de las PNC 2023-2025 (bajas por auditorias).
+A, D, E y F se estiman sin ponderar (cada provincia pesa igual) y ponderando por la poblacion de 2023
+(el coeficiente se lee como el efecto sobre el promedio nacional).
 Errores agrupados por provincia y p-valores de wild cluster bootstrap.
 """
 import numpy as np
 import pandas as pd
 from comun import (oede_trimestral, cobertura_auh, ingreso_relativo_eph, exposicion_eph, mco_fe, PROVS, guardar,
-                   existe_eph, cargar_eph, empleo_publico_provincial)
+                   existe_eph, cargar_eph, empleo_publico_provincial, titulares_auh, pnc_invalidez, poblacion)
 
 OE = oede_trimestral()
 cob = cobertura_auh()
@@ -30,6 +34,16 @@ EXPO = pd.concat([cob, ing, pre], axis=1)
 EXPO["z_cobertura"] = (cob - cob.mean()) / cob.std()
 EXPO["z_pobreza"] = -(ing - ing.mean()) / ing.std()
 EXPO["z_previa"] = (pre - pre.mean()) / pre.std()    # menores en hogares sin empleo registrado, EPH 2022-23
+POB = poblacion()
+EXPO["pob23"] = POB[POB.anio == 2023].set_index("prov").poblacion
+PNC = pnc_invalidez().pivot(index="prov", columns="anio", values="pnc_inv")
+EXPO["auh_pc"] = 100 * titulares_auh() / EXPO.pob23                 # titulares AUH cada 100 habitantes
+EXPO["pnc_pc"] = 100 * PNC[2023] / EXPO.pob23                        # PNC por invalidez cada 100 habitantes
+EXPO["benef_pc"] = EXPO.auh_pc + EXPO.pnc_pc
+EXPO["pnc_var_23_25"] = 100 * (PNC[2025] / PNC[2023] - 1)
+for c in ("auh_pc", "pnc_pc", "benef_pc", "pnc_var_23_25"):
+    EXPO["z_" + c] = (EXPO[c] - EXPO[c].mean()) / EXPO[c].std()
+POND = ((None, "sin ponderar"), ("pob23", "ponderado por poblacion"))
 ultimo = max(zip(OE.anio, OE.trim))
 print("OEDE hasta %dT%d | cobertura AUH: %s | correlacion cobertura-ingreso: %.2f"
       % (ultimo[0], ultimo[1], cob.attrs.get("periodo"), EXPO[["cobertura_auh", "ingreso_relativo"]].corr().iloc[0, 1]))
@@ -50,12 +64,13 @@ FE = ["fe_estac", "tlab"]
 A = P[P.anio >= 2016].copy()
 A["post"] = (A.t >= (2024, 2)).astype(int)
 filas = []
-for expo in ("z_cobertura", "z_previa", "z_pobreza"):
-    A["x"] = A.post * A[expo]
-    for y, lab in (("ly", "empleo total"), ("ly_sc", "sin construccion")):
-        tab, n, G = mco_fe(A.dropna(subset=[y]), y, ["x"], FE, ["x"])
-        filas.append([expo, lab, *tab.iloc[0, 1:].tolist(), n, G])
-TA = pd.DataFrame(filas, columns=["exposicion", "resultado", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
+for pw, plab in POND:
+    for expo in ("z_cobertura", "z_previa", "z_pobreza"):
+        A["x"] = A.post * A[expo]
+        for y, lab in (("ly", "empleo total"), ("ly_sc", "sin construccion")):
+            tab, n, G = mco_fe(A.dropna(subset=[y]), y, ["x"], FE, ["x"], peso=pw)
+            filas.append([plab, expo, lab, *tab.iloc[0, 1:].tolist(), n, G])
+TA = pd.DataFrame(filas, columns=["ponderacion", "exposicion", "resultado", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
                                   "N", "provincias"])
 print("\nA. Duplicacion 2024 (log empleo por 1 DE de exposicion)\n", TA.round(4).to_string(index=False))
 
@@ -116,12 +131,13 @@ IE["tlab"] = IE.anio.astype(str) + "T" + IE.trim.astype(str)
 IE["fe_estac"] = IE.prov + "|q" + IE.trim.astype(str)
 IE["post"] = (IE.t >= (2024, 2)).astype(int)
 filas = []
-for expo in ("z_cobertura", "z_previa", "z_pobreza"):
-    IE["x"] = IE.post * IE[expo]
-    for yv in ("informalidad_asalariados", "informalidad_asalariados_privados", "informalidad_ocupados"):
-        tab, n, G = mco_fe(IE, yv, ["x"], FE, ["x"])
-        filas.append([expo, yv, *tab.iloc[0, 1:].tolist(), n, G])
-TD = pd.DataFrame(filas, columns=["exposicion", "resultado_pp", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
+for pw, plab in POND:
+    for expo in ("z_cobertura", "z_previa", "z_pobreza"):
+        IE["x"] = IE.post * IE[expo]
+        for yv in ("informalidad_asalariados", "informalidad_asalariados_privados", "informalidad_ocupados"):
+            tab, n, G = mco_fe(IE, yv, ["x"], FE, ["x"], peso=pw)
+            filas.append([plab, expo, yv, *tab.iloc[0, 1:].tolist(), n, G])
+TD = pd.DataFrame(filas, columns=["ponderacion", "exposicion", "resultado_pp", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
                                   "N", "provincias"])
 print("\nD. Tasa de informalidad provincial EPH (puntos porcentuales por 1 DE de exposicion)\n",
       TD.round(4).to_string(index=False))
@@ -138,21 +154,46 @@ EA = E[E.trim == 1].copy()          # una observacion por provincia y anio para 
 EA["fe_prov"], EA["fe_anio"] = EA.prov, EA.anio.astype(str)
 EA["post"] = (EA.anio >= 2024).astype(int)
 filas = []
-for expo in ("z_cobertura", "z_previa", "z_pobreza"):
-    E["x"] = E.post * E[expo]
-    EA["x"] = EA.post * EA[expo]
-    for lab, d, y, xv, fe in (
-            ("privado, 2017-2025 (misma muestra, sin control)", E, "ly", ["x"], FE),
-            ("privado, controlando log empleo publico provincial", E, "ly", ["x", "l_pub"], FE),
-            ("privado + publico provincial", E, "l_priv_pub", ["x"], FE),
-            ("publico provincial (anual, desde 2024)", EA, "l_pub", ["x"], ["fe_prov", "fe_anio"])):
-        tab, n, G = mco_fe(d, y, xv, fe, ["x"])
-        filas.append([expo, lab, *tab.iloc[0, 1:].tolist(), n, G])
-TE = pd.DataFrame(filas, columns=["exposicion", "resultado", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
+for pw, plab in POND:
+    for expo in ("z_cobertura", "z_previa", "z_pobreza"):
+        E["x"] = E.post * E[expo]
+        EA["x"] = EA.post * EA[expo]
+        for lab, d, y, xv, fe in (
+                ("privado, 2017-2025 (misma muestra, sin control)", E, "ly", ["x"], FE),
+                ("privado, controlando log empleo publico provincial", E, "ly", ["x", "l_pub"], FE),
+                ("privado + publico provincial", E, "l_priv_pub", ["x"], FE),
+                ("publico provincial (anual, desde 2024)", EA, "l_pub", ["x"], ["fe_prov", "fe_anio"])):
+            tab, n, G = mco_fe(d, y, xv, fe, ["x"], peso=pw)
+            filas.append([plab, expo, lab, *tab.iloc[0, 1:].tolist(), n, G])
+TE = pd.DataFrame(filas, columns=["ponderacion", "exposicion", "resultado", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
                                   "N", "provincias"])
 print("\nE. Empleo publico provincial (log por 1 DE de exposicion)\n", TE.round(4).to_string(index=False))
 dp = EP[EP.anio.between(2017, 2025)].pivot(index="prov", columns="anio", values="empleo_publico_prov")
 var_pub = (100 * (dp[2025] / dp[2023] - 1)).rename("var_2023_2025_pct").reset_index()
+
+# ---------------------------------------------------------------- F. beneficios incompatibles con el empleo formal
+# Exposicion = titulares de AUH + PNC por invalidez cada 100 habitantes; luego AUH y PNC juntas en la
+# misma regresion; por ultimo el cambio de las PNC 2023-2025 (bajas) x post. Resultado: log empleo
+# registrado privado (OEDE), 2016-ultimo trimestre, sin 2020.
+print("Correlacion entre provincias: AUH y PNC por habitante = %.2f" % EXPO[["auh_pc", "pnc_pc"]].corr().iloc[0, 1])
+filas = []
+for pw, plab in POND:
+    for lab, expos in (("AUH + PNC por habitante", ["z_benef_pc"]),
+                       ("AUH por habitante", ["z_auh_pc"]),
+                       ("PNC por habitante", ["z_pnc_pc"]),
+                       ("AUH y PNC juntas", ["z_auh_pc", "z_pnc_pc"]),
+                       ("cambio PNC 2023-2025", ["z_pnc_var_23_25"]),
+                       ("cambio PNC 2023-2025 y cobertura AUH previa", ["z_pnc_var_23_25", "z_previa"])):
+        xs = []
+        for e in expos:
+            A["x_" + e] = A.post * A[e]
+            xs.append("x_" + e)
+        tab, n, G = mco_fe(A, "ly", xs, FE, xs, peso=pw)
+        for _, r in tab.iterrows():
+            filas.append([plab, lab, r.variable.replace("x_z_", ""), *r.iloc[1:].tolist(), n, G])
+TF = pd.DataFrame(filas, columns=["ponderacion", "especificacion", "variable", "coef", "ee_cluster_prov",
+                                  "p_cluster", "p_wild", "N", "provincias"])
+print("\nF. Beneficios incompatibles (log empleo privado por 1 DE)\n", TF.round(4).to_string(index=False))
 
 # indice descriptivo: empleo total (2023 = 100) por mitad de cobertura
 P["grupo"] = np.where(P.cobertura_auh > P.cobertura_auh.median(), "cobertura AUH alta", "cobertura AUH baja")
@@ -161,7 +202,7 @@ base = idx[idx.anio == 2023].groupby("grupo").empleo.mean()
 idx["indice_2023_100"] = 100 * idx.empleo / idx.grupo.map(base)
 EX = EXPO.reset_index().rename(columns={"index": "prov"})
 guardar({"duplicacion_2024": TA, "medidas_auh": TB, "event_study": TC, "informalidad_eph": TD,
-         "empleo_publico_prov": TE, "var_empleo_publico": var_pub, "indice_empleo": idx,
+         "empleo_publico_prov": TE, "beneficios_incompatibles": TF, "var_empleo_publico": var_pub, "indice_empleo": idx,
          "exposicion": EX},
         "04_panel_provincial")
 print("\nListo: results/04_panel_provincial.xlsx")
