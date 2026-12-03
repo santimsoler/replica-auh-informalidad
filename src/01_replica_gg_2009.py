@@ -89,6 +89,23 @@ print("\nCUADRO 2 - efecto de la AUH 2009 (MCO y efecto marginal del probit, que
       C2.round(4).to_string(index=False))
 bp, sp, pp = probit(S, BASE + CTRL, FE3)
 
+# ---------------------------------------------------------------- PNC y formalizacion de la poblacion del paper
+# Informales y desocupados pobres (deciles 1-3), con y sin hijos: formal en t+1 sobre el nivel de PNC por
+# invalidez de la provincia en t y su aumento entre t y t+1 (cada 100 hab.), con EF de provincia y de anio.
+# Se identifica con la variacion dentro de cada provincia; errores agrupados por provincia.
+pn = []
+for nombre, d in (("todos", D), ("sin hijos (grupo de control)", D[D.treat == 0]),
+                  ("con hijos (tratados)", D[D.treat == 1])):
+    d = d.dropna(subset=["pnc_t", "d_pnc"])
+    r, _, _ = mco(d, ["pnc_t", "d_pnc"] + [c for c in CTRL if not (d.treat.nunique() == 1 and c == "n_kids")],
+                  ["NIVEL_ED", "prov", "anio"], grupo="prov")
+    for v in ("pnc_t", "d_pnc"):
+        pn.append([nombre, v, *r[v], d.prov.nunique(), len(d)])
+PN = pd.DataFrame(pn, columns=["muestra", "variable", "coef", "ee", "p", "provincias", "N"])
+PN["sd_variable"] = PN.variable.map({"pnc_t": D.pnc_t.std(), "d_pnc": D.d_pnc.std()})
+PN["efecto_1DE_pp"] = 100 * PN.coef * PN.sd_variable
+print("\nPNC provincial y formalizacion de la poblacion del paper (2005-2011)\n", PN.round(4).to_string(index=False))
+
 # ---------------------------------------------------------------- placebos (DT 133, Cuadro 4, 30% mas pobre)
 # Panel A: post = panel 2008-09, con los cuatro paneles previos (paper: 0,0259, ee 0,0401, N = 9.094)
 # Panel B: post = panel 2007-08, con los paneles 2005-06 a 2007-08 (paper: -0,00928, ee 0,0324, N = 6.992)
@@ -104,7 +121,7 @@ print("\nPlacebos\n", PL.round(4).to_string(index=False))
 
 pnc_desc = D.groupby(["anio", "treat"]).agg(pnc_t=("pnc_t", "mean"), aumento_pnc=("d_pnc", "mean"),
                                             pension_hogar=("hh_pension", "mean")).reset_index()
-guardar({"cuadro1": c1, "tasas": tasas, "cuadro2_pnc": C2, "placebos": PL, "pnc_muestra": pnc_desc,
+guardar({"cuadro1": c1, "tasas": tasas, "cuadro2_pnc": C2, "placebos": PL, "pnc_muestra": pnc_desc, "pnc_formalizacion": PN,
          "tendencias": pd.DataFrame([["tendencias paralelas previas (no reportado en el DT 133)", F, pF]],
                                     columns=["test", "F", "p"]),
          "probit": pd.DataFrame([["(3) probit, coeficiente", bp, sp, pp]], columns=["especificacion", "coef", "ee", "p"])},

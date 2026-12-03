@@ -94,3 +94,4 @@ Para completar la réplica haría falta conocer:
 
 - La parte de 2024 usa exactamente el mismo código y las mismas definiciones que la réplica de 2009. Sus resultados son una estimación con el diseño de Garganta y Gasparini, pero **no una réplica validada**, porque ese código no reproduce el resultado de 2009.
 - Con la muestra de 2009 reproducida y la definición legal de formalidad, la AUH de 2009 no muestra efecto. Por lo tanto, los controles por PNC (pensión en el hogar e intensidad provincial de PNC) no tienen un efecto que explicar: el coeficiente se mantiene cerca de cero con y sin ellos.
+- Con la población del paper, el nivel de PNC por invalidez de la provincia y su aumento entre *t* y *t+1* no se asocian con la formalización, con efectos fijos de provincia y de año (−0,1 y +0,2 pp por desvío estándar; p > 0,78). Tampoco en el grupo sin hijos (hoja `pnc_formalizacion`).

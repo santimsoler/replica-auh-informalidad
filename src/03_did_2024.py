@@ -24,7 +24,8 @@ import numpy as np
 import pandas as pd
 from scipy import optimize, stats
 from comun import (panel_eph, panel_anual_primer_semestre, existe_eph, cargar_eph, mco, probit, wald,
-                   cobertura_auh, ingreso_relativo_eph, exposicion_eph, monto_auh, guardar)
+                   cobertura_auh, ingreso_relativo_eph, exposicion_eph, monto_auh, guardar,
+                   titulares_auh, pnc_invalidez, poblacion)
 
 ANIOS = [2019, 2021, 2022, 2023, 2024, 2025]
 BASE = ["treat", "post", "treat_x_post"]
@@ -292,7 +293,11 @@ DOS = pd.DataFrame(dos, columns=["modelo", "termino", "coef", "ee", "p", "N"])
 desc_peso = DZ[DZ.treat == 1].groupby("anio").peso_auh.describe()[["count", "mean", "25%", "50%", "75%"]].reset_index()
 
 # =============================================================== 8. heterogeneidad provincial (triple diferencia)
+_pob = poblacion().query("anio == 2023").set_index("prov").poblacion
+_pnc = pnc_invalidez().query("anio == 2023").set_index("prov").pnc_inv
 expos = {"cobertura AUH (BESS may-2026)": cobertura_auh(),
+         "PNC por invalidez cada 100 hab. (2023, previa)": 100 * _pnc / _pob,
+         "AUH + PNC cada 100 hab.": 100 * (titulares_auh() + _pnc) / _pob,
          "menores en hogares sin empleo registrado (EPH 2022-23, previa)": exposicion_eph(),
          "pobreza: ingreso relativo invertido (EPH 2019-23, previa)": -ingreso_relativo_eph()}
 hp = []
@@ -312,12 +317,29 @@ for nombre_m, D in (("estricta", AM), ("ampliada T1-T4", B)):
 HP = pd.DataFrame(hp, columns=["version", "exposicion", "cluster", "treat_x_post_en_media", "ee", "p",
                                "treat_x_post_x_z", "ee_z", "p_z", "N"])
 
+# 8b. Las PNC no dependen de tener hijos: si los beneficios frenan la formalizacion, la tasa de formalizacion
+# de toda la poblacion del paper (con y sin hijos) deberia caer mas despues de 2024 donde la exposicion es mayor.
+# formal en t+1 = post x z_prov + controles + EF provincia, panel y nivel educativo; cluster por provincia.
+dd = []
+for nombre_m, D in (("estricta", AM), ("ampliada T1-T4", B)):
+    D = D.dropna(subset=["prov"]).copy()
+    for expo, serie in expos.items():
+        D["post_x_z"] = D.post * D.prov.map((serie - serie.mean()) / serie.std())
+        for grupo_m, d in (("todos", D), ("sin hijos", D[D.treat == 0]), ("con hijos", D[D.treat == 1])):
+            ctrl = CTRL if grupo_m == "todos" else [c for c in CTRL if c != "n_kids"]
+            r, _, _ = mco(d, ["post_x_z"] + ctrl + (["treat"] if grupo_m == "todos" else []),
+                          ["NIVEL_ED", "prov", "panel"], grupo="prov")
+            dd.append([nombre_m, expo, grupo_m, *r["post_x_z"], len(d)])
+DD = pd.DataFrame(dd, columns=["version", "exposicion", "muestra", "post_x_z", "ee", "p", "N"])
+
 P = pd.DataFrame(principal, columns=COLS)
 for nombre, t in (("PRINCIPAL", P), ("PLACEBOS", PL), ("ROBUSTEZ", ROB), ("HETEROGENEIDAD", HET),
-                  ("FORMAL A INFORMAL", INF), ("DOSIS", DOS), ("PROVINCIAL", HP), ("EVENT STUDY", EV)):
+                  ("FORMAL A INFORMAL", INF), ("DOSIS", DOS), ("PROVINCIAL", HP), ("BENEFICIOS Y FORMALIZACION DE LOS POBRES", DD),
+                  ("EVENT STUDY", EV)):
     print("\n" + nombre + "\n" + t.round(4).to_string(index=False))
 guardar({"principal": P, "event_study": EV, "tasas": TA, "placebos": PL, "robustez": ROB, "heterogeneidad": HET,
          "formal_a_informal": INF, "dosis": DOS, "peso_auh_descriptivo": desc_peso, "heterogeneidad_provincial": HP,
+         "beneficios_pobres": DD,
          "tendencias": pd.DataFrame([["estricta, tendencias paralelas previas", len(txs), F_A, p_A]],
                                     columns=["test", "gl", "F", "p"])}, "03_did_2024")
 print("\nListo: results/03_did_2024.xlsx")
