@@ -45,6 +45,7 @@ def norm_prov(s):
     """Normaliza nombres de jurisdicciones de las distintas fuentes."""
     s = unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode().lower().strip()
     s = re.sub(r"^\d+-", "", s)
+    s = re.sub(r"\(\d+\)", "", s).strip()
     s = re.sub(r"^(provincia del |provincia de |prov\. de )", "", s)
     s = re.sub(r"\s+", " ", s)
     if s.startswith("tierra del fuego"):
@@ -104,6 +105,7 @@ def cargar_eph(y, q):
     df["formal"] = (ocup & ((df.PP07H == 1) | (df.PP07I == 1))).astype(int)
     grande = df.PP04C.between(6, 12) | df.PP04C99.isin([2, 3])
     # definicion "productiva" (SEDLAC/CEDLAS): asalariado de empresa > 5 o del sector publico, o patron de empresa > 5
+    df["formal_priv"] = (df.formal.astype(bool) & (df.PP04A == 2)).astype(int)     # registrado en el sector privado
     df["formal_prod"] = (ocup & (((df.CAT_OCUP == 3) & (grande | (df.PP04A == 1)))
                                  | ((df.CAT_OCUP == 1) & grande))).astype(int)
     g = df.groupby("hid")
@@ -437,6 +439,26 @@ def exposicion_eph(anios=(2022, 2023)):
             k = d[(d.CH06 < 18) & d.prov.notna()]
             out.append(k.groupby("prov").apply(lambda x: np.average(x.hh_formal == 0, weights=x.PONDERA)))
     return pd.concat(out, axis=1).mean(axis=1).rename("menores_en_hogares_informales")
+
+
+def empleo_publico_provincial():
+    """Planta ocupada de la Administracion Publica No Financiera de cada provincia (Subsecretaria de
+    Coordinacion Fiscal Provincial). Desde 2017 se computan solo cargos ocupados con remuneracion, por eso
+    la serie se usa a partir de ese anio (hay cambios metodologicos en 2005 y 2017)."""
+    d = pd.read_excel(os.path.join(DATA, "empleo_publico", "planta_ocupada.xlsx"), header=None)
+    anios = d.loc[3]
+    out = []
+    for _, r in d.iloc[4:28].iterrows():
+        pr = norm_prov(r[0])
+        if pr in PROVS:
+            for c in d.columns[1:]:
+                a = pd.to_numeric(anios[c], errors="coerce")
+                v = pd.to_numeric(r[c], errors="coerce")
+                if pd.notna(a) and pd.notna(v):
+                    out.append((pr, int(a), float(v)))
+    E = pd.DataFrame(out, columns=["prov", "anio", "empleo_publico_prov"])
+    assert E.prov.nunique() == 24, set(PROVS) - set(E.prov)
+    return E
 
 
 def guardar(tablas, nombre):

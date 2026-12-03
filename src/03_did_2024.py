@@ -198,6 +198,10 @@ correr_rob("discontinuidad: hijo menor de 16-17 vs. 19-21", Dd, cont=BASE + [c f
 DP = preparar(panel_anual_primer_semestre(ANIOS, informal="formal_prod", resultado="formal_prod").assign(
     panel=lambda x: x.anio.astype(str) + "-" + (x.anio + 1).astype(str)))
 correr_rob("definición productiva de formalidad", DP[DP.unemp == 0])
+# resultado: empleo registrado solo en el sector privado (PP04A = 2); excluye pasar a un empleo publico
+DV = preparar(panel_anual_primer_semestre(ANIOS, resultado="formal_priv").assign(
+    panel=lambda x: x.anio.astype(str) + "-" + (x.anio + 1).astype(str)))
+correr_rob("resultado: formal en el sector privado", DV[DV.unemp == 0])
 ROB = pd.DataFrame(rob, columns=["chequeo", "coef", "ee", "p", "N"])
 
 # =============================================================== 5. heterogeneidad (Cuadros 5 y 6)

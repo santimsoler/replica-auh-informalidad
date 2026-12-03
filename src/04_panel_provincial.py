@@ -11,12 +11,16 @@ A. Duplicacion 2024: log(empleo)_pt = a_{p, trimestre del anio} + d_t + b * z_p 
 B. Medidas de la AUH 2009-2024 (2004T1-ultimo trimestre, sin 2020): un escalon por medida
    interactuado con la exposicion; cada coeficiente es el cambio incremental tras esa medida.
 C. Event study anual de la duplicacion (referencia 2023).
+D. Tasa de informalidad provincial de la EPH (asalariados, asalariados privados, ocupados).
+E. Empleo publico provincial (planta ocupada de la APNF de cada provincia, anual 2017-2025):
+   control, empleo registrado privado + publico provincial como resultado, y empleo publico como resultado.
+   No hay series de empleo municipal por provincia; el empleo publico nacional no se incluye.
 Errores agrupados por provincia y p-valores de wild cluster bootstrap.
 """
 import numpy as np
 import pandas as pd
 from comun import (oede_trimestral, cobertura_auh, ingreso_relativo_eph, exposicion_eph, mco_fe, PROVS, guardar,
-                   existe_eph, cargar_eph)
+                   existe_eph, cargar_eph, empleo_publico_provincial)
 
 OE = oede_trimestral()
 cob = cobertura_auh()
@@ -100,9 +104,12 @@ for y in range(2019, 2027):
         asal = d[d.CAT_OCUP == 3]
         r1 = asal.groupby("prov").apply(lambda x: np.average(x.PP07H != 1, weights=x.PONDERA))
         r2 = d.groupby("prov").apply(lambda x: np.average(x.formal == 0, weights=x.PONDERA))
+        priv = asal[asal.PP04A == 2]
+        r3 = priv.groupby("prov").apply(lambda x: np.average(x.PP07H != 1, weights=x.PONDERA))
         for pr in r1.index:
-            fil.append((pr, y, q, 100 * r1[pr], 100 * r2[pr]))
-IE = pd.DataFrame(fil, columns=["prov", "anio", "trim", "informalidad_asalariados", "informalidad_ocupados"])
+            fil.append((pr, y, q, 100 * r1[pr], 100 * r3.get(pr, np.nan), 100 * r2[pr]))
+IE = pd.DataFrame(fil, columns=["prov", "anio", "trim", "informalidad_asalariados", "informalidad_asalariados_privados",
+                                "informalidad_ocupados"])
 IE = IE.merge(EXPO, left_on="prov", right_index=True)
 IE["t"] = list(zip(IE.anio, IE.trim))
 IE["tlab"] = IE.anio.astype(str) + "T" + IE.trim.astype(str)
@@ -111,7 +118,7 @@ IE["post"] = (IE.t >= (2024, 2)).astype(int)
 filas = []
 for expo in ("z_cobertura", "z_previa", "z_pobreza"):
     IE["x"] = IE.post * IE[expo]
-    for yv in ("informalidad_asalariados", "informalidad_ocupados"):
+    for yv in ("informalidad_asalariados", "informalidad_asalariados_privados", "informalidad_ocupados"):
         tab, n, G = mco_fe(IE, yv, ["x"], FE, ["x"])
         filas.append([expo, yv, *tab.iloc[0, 1:].tolist(), n, G])
 TD = pd.DataFrame(filas, columns=["exposicion", "resultado_pp", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
@@ -119,13 +126,42 @@ TD = pd.DataFrame(filas, columns=["exposicion", "resultado_pp", "coef", "ee_clus
 print("\nD. Tasa de informalidad provincial EPH (puntos porcentuales por 1 DE de exposicion)\n",
       TD.round(4).to_string(index=False))
 
+# ---------------------------------------------------------------- E. empleo publico provincial
+# Serie anual; se asigna a los cuatro trimestres del anio. Desde 2017 cuenta solo cargos ocupados
+# remunerados (antes hay quiebres metodologicos), por eso la muestra es 2017-2025, sin 2020.
+EP = empleo_publico_provincial()
+E = A.merge(EP, on=["prov", "anio"], how="inner")
+E = E[(E.anio >= 2017) & (E.anio <= 2025)].copy()
+E["l_pub"] = np.log(E.empleo_publico_prov)
+E["l_priv_pub"] = np.log(E.empleo + E.empleo_publico_prov)
+EA = E[E.trim == 1].copy()          # una observacion por provincia y anio para el resultado anual
+EA["fe_prov"], EA["fe_anio"] = EA.prov, EA.anio.astype(str)
+EA["post"] = (EA.anio >= 2024).astype(int)
+filas = []
+for expo in ("z_cobertura", "z_previa", "z_pobreza"):
+    E["x"] = E.post * E[expo]
+    EA["x"] = EA.post * EA[expo]
+    for lab, d, y, xv, fe in (
+            ("privado, 2017-2025 (misma muestra, sin control)", E, "ly", ["x"], FE),
+            ("privado, controlando log empleo publico provincial", E, "ly", ["x", "l_pub"], FE),
+            ("privado + publico provincial", E, "l_priv_pub", ["x"], FE),
+            ("publico provincial (anual, desde 2024)", EA, "l_pub", ["x"], ["fe_prov", "fe_anio"])):
+        tab, n, G = mco_fe(d, y, xv, fe, ["x"])
+        filas.append([expo, lab, *tab.iloc[0, 1:].tolist(), n, G])
+TE = pd.DataFrame(filas, columns=["exposicion", "resultado", "coef", "ee_cluster_prov", "p_cluster", "p_wild",
+                                  "N", "provincias"])
+print("\nE. Empleo publico provincial (log por 1 DE de exposicion)\n", TE.round(4).to_string(index=False))
+dp = EP[EP.anio.between(2017, 2025)].pivot(index="prov", columns="anio", values="empleo_publico_prov")
+var_pub = (100 * (dp[2025] / dp[2023] - 1)).rename("var_2023_2025_pct").reset_index()
+
 # indice descriptivo: empleo total (2023 = 100) por mitad de cobertura
 P["grupo"] = np.where(P.cobertura_auh > P.cobertura_auh.median(), "cobertura AUH alta", "cobertura AUH baja")
 idx = P[P.anio >= 2016].groupby(["grupo", "anio", "trim"]).empleo.sum().reset_index()
 base = idx[idx.anio == 2023].groupby("grupo").empleo.mean()
 idx["indice_2023_100"] = 100 * idx.empleo / idx.grupo.map(base)
 EX = EXPO.reset_index().rename(columns={"index": "prov"})
-guardar({"duplicacion_2024": TA, "medidas_auh": TB, "event_study": TC, "informalidad_eph": TD, "indice_empleo": idx,
+guardar({"duplicacion_2024": TA, "medidas_auh": TB, "event_study": TC, "informalidad_eph": TD,
+         "empleo_publico_prov": TE, "var_empleo_publico": var_pub, "indice_empleo": idx,
          "exposicion": EX},
         "04_panel_provincial")
 print("\nListo: results/04_panel_provincial.xlsx")

@@ -51,7 +51,8 @@ Garganta y Gasparini (2015) estimaron ese desincentivo para la creación de la A
 **3. Tampoco es más fuerte donde la AUH pesa más, ni en el hogar ni en la provincia.**
 - **Hogar:** cuanto más pesa la AUH potencial en el ingreso del hogar, el efecto no se vuelve más negativo; el término de interacción da +1,0 pp por desvío estándar (p = 0,10), con el signo opuesto al esperado. Por cantidad de hijos no hay un patrón.
 - **Provincia (EPH):** la triple diferencia con la exposición de la provincia no es significativa con ninguna medida (cobertura de AUH, menores en hogares sin empleo registrado antes de la duplicación, ingreso relativo).
-- **Provincia (datos administrativos):** las provincias con más cobertura de AUH en 2026 muestran 1,6% menos de empleo registrado privado (OEDE/SIPA; p de *wild bootstrap* = 0,36). Con la exposición medida **antes** de la duplicación, en la EPH 2022-23, ese efecto desaparece (−0,1%, p = 0,91). El −1,6% parece reflejar causalidad inversa: donde cayó el empleo, más hogares pasaron a cobrar AUH. La tasa de informalidad provincial de la EPH tampoco sube en las provincias más expuestas.
+- **Provincia (datos administrativos):** las provincias con más cobertura de AUH en 2026 muestran 1,6% menos de empleo registrado privado (OEDE/SIPA; p de *wild bootstrap* = 0,36). Con la exposición medida **antes** de la duplicación, en la EPH 2022-23, ese efecto desaparece (−0,1%, p = 0,91). El −1,6% parece reflejar causalidad inversa: donde cayó el empleo, más hogares pasaron a cobrar AUH. La tasa de informalidad provincial de la EPH tampoco sube en las provincias más expuestas, tampoco al restringirla a los asalariados privados.
+- **Empleo público provincial:** el resultado del OEDE es solo empleo privado. Agregar la planta ocupada de la administración pública de cada provincia (2017-2025) como control no cambia el coeficiente (−1,8% sin control, −1,9% con control, cobertura de AUH; −0,4% y −0,5% con la exposición previa; ninguno significativo). Sumar el empleo público provincial al privado tampoco (−1,4%, p *wild* = 0,10; −0,8% con la exposición previa, p = 0,41). El empleo público provincial cayó algo más en las provincias más expuestas después de 2024 (−1,7% a −2,0% por desvío estándar, p *wild* ≥ 0,14), lo que es coherente con el ajuste fiscal y no con la AUH. En la EPH, usar como resultado solo el empleo registrado en el sector privado da −0,5 pp (p = 0,70).
 
 ![Empleo provincial](results/figuras/fig5_empleo_provincial.png)
 
@@ -83,6 +84,7 @@ El detalle de lo probado y las preguntas pendientes para los autores está en la
 | Dosis en el hogar | EPH + monto de la AUH | Peso de la AUH potencial (monto × hijos, hasta 5) en el ingreso total del hogar, estandarizado por panel; cantidad de hijos |
 | Heterogeneidad provincial (EPH) | EPH + BESS | Triple diferencia con tres medidas de exposición (cobertura de AUH 2026; menores en hogares sin empleo registrado, EPH 2022-23; ingreso relativo); efectos fijos provincia × panel; errores por hogar y por provincia |
 | Heterogeneidad provincial (administrativa) | OEDE/SIPA 2004-2026; EPH | Log del empleo registrado privado y tasa de informalidad provincial; efectos fijos provincia × trimestre del año y trimestre; exposición × post; un escalón por medida de la AUH (2009, 2011, 2015, 2020-21, 2024) |
+| Empleo público provincial | DNAP (planta ocupada de la APNF provincial) 2017-2025, OEDE | Control por log del empleo público provincial; empleo privado + público provincial; empleo público provincial como resultado |
 | Canal fiscal | Presupuesto Abierto, RON, OEDE | Exposición a la AUH y al recorte de transferencias no automáticas en la misma regresión |
 | PNC por invalidez | BESS | Panel provincial 2001-2025 con efectos fijos; rezagos, *lead*, tendencias y 2SLS *shift-share* |
 
@@ -94,6 +96,7 @@ En los paneles provinciales (24 jurisdicciones) los p-valores se calculan con *w
 |---|---|---|
 | INDEC, EPH continua | Microdatos individuales y de hogares | 2005-2011 y 2019-2026T2 |
 | Ministerio de Trabajo, OEDE (SIPA) | Asalariados registrados privados por provincia y rama | 1996T1-2026T1 |
+| Ministerio de Economía, Dirección Nacional de Asuntos Provinciales | Planta ocupada de la administración pública no financiera de cada provincia | 1987-2025 (se usa 2017-2025 por el cambio metodológico) |
 | Secretaría de Seguridad Social, BESS por jurisdicción | Titulares de AUH (mayo de 2026), PNC por invalidez, aportantes privados | 1994-2026 |
 | datos.gob.ar (serie 165.1_AAUH_0_0_3) | Monto mensual de la AUH, promedio anual | 2010-2025 |
 | Ministerio de Economía, Presupuesto Abierto | Transferencias a provincias, partidas 5.7 y 5.8, devengado | 2010-2026 |
@@ -134,6 +137,7 @@ docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
 - La EPH cubre solo 31 aglomerados urbanos; en las provincias con un solo aglomerado, la información representa a la capital.
 - La cobertura de AUH por provincia del BESS es de mayo de 2026, posterior a la duplicación; por eso se usa también una exposición previa construida con la EPH 2022-23 (correlación de 0,79 con la anterior).
 - Con 24 provincias, los paneles administrativos tienen poca potencia; por eso se reportan p-valores de *wild bootstrap*.
+- No hay series de empleo municipal por provincia, y el empleo público provincial es anual. El empleo público nacional, el monotributo y el servicio doméstico registrado no están en el resultado del OEDE.
 - La duplicación coincidió con una recesión (2024). Los efectos fijos de tiempo la absorben en la medida en que afectó por igual a tratados y controles.
 
 ## Referencias

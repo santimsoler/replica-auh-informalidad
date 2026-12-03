@@ -7,6 +7,7 @@ Fuentes:
   data/eph/             EPH continua, bases usuarias 2019-2026 (INDEC)
   data/eph_2005_2011/   EPH continua, 1er y 2do trimestre 2005-2011, formato Stata (sitio anterior INDEC)
   data/oede/            Empleo asalariado registrado privado por provincia (Ministerio de Trabajo, OEDE/SIPA)
+  data/empleo_publico/  Planta ocupada de la administracion publica provincial (Min. de Economia, DNAP)
   data/bess/            Boletin Estadistico de la Seguridad Social por jurisdiccion (AUH, PNC, aportantes)
   data/transferencias/  Transferencias presupuestarias a provincias (Presupuesto Abierto) y RON
   data/poblacion/       Proyecciones de poblacion por provincia 2010-2040 (INDEC)
@@ -85,6 +86,12 @@ for l in links("https://www.argentina.gob.ar/trabajo/seguridadsocial/bess",
                r"boletin_provincias_(aaff|activos|pnc)_\d{4}.*\.xlsx?$"):
     tema = re.search(r"boletin_provincias_(aaff|activos|pnc)_(\d{4})", l)
     bajar(l, "bess", "boletin_provincias_%s_%s.xlsx" % (tema.group(1), tema.group(2)))
+
+# 4b) Empleo publico provincial (planta ocupada APNF, Direccion Nacional de Asuntos Provinciales) ------------
+if not bajar("https://www.argentina.gob.ar/sites/default/files/planta_ocupada_0.xlsx", "empleo_publico",
+             "planta_ocupada.xlsx"):
+    print("Descargar a mano la serie 'Planta ocupada' de la seccion de ocupacion y salarios de la Direccion "
+          "Nacional de Asuntos Provinciales y guardarla como data/empleo_publico/planta_ocupada.xlsx")
 
 # 5) Transferencias presupuestarias a provincias (Presupuesto Abierto) y RON -------------------------------
 agregados = []
