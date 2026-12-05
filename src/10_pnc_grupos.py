@@ -105,24 +105,33 @@ def ri(d, y, xcols_de, extra):
     return xc, b[:len(xc)], se[:len(xc)], p
 
 
+# Muestras: completa; sin 2021-2022 (salida de la pandemia, cuando las PNC no cambiaron); hasta 2019
+# (expansion y meseta, sin pandemia).
+MUESTRAS = (("completa", lambda d: d), ("sin 2021-2022", lambda d: d[~d.anio.isin([2021, 2022])]),
+            ("hasta 2019", lambda d: d[d.anio <= 2019]))
 filas_ev, filas_dd = [], []
 for y in ("emp_formal", "informalidad"):
-    for ctrl_lab, extra, d in (("EF provincia y anio", [], E[E.anio <= 2025]),
-                               ("+ log VAB predicho", ["l_vab_pred"], E[E.anio <= 2024])):
-        anios_ev = [a for a in sorted(d.anio.unique()) if a != 2004]
-        ev = lambda t, d=d: {"ev%d" % a: t * (d.anio.values == a) for a in anios_ev}
-        xc, b, se, p = ri(d, y, ev, extra)
-        for a, bb, ss, pp in zip(anios_ev, b, se, p):
-            filas_ev.append([y, ctrl_lab, a, bb, ss, pp])
-        et = lambda t, d=d: {"expansion_2005_2014": t * d.anio.between(2005, 2014).values,
-                             "meseta_2017_2019": t * d.anio.between(2017, 2019).values,
-                             "reexpansion_2021_2025": t * (d.anio >= 2021).values}
-        xc, b, se, p = ri(d, y, et, extra)
-        for nom, bb, ss, pp in zip(xc, b, se, p):
-            filas_dd.append([y, ctrl_lab, nom, bb, ss, 2 * stats.t.sf(abs(bb / ss), 9), pp])
+    for ctrl_lab, extra, d0 in (("EF provincia y anio", [], E[E.anio <= 2025]),
+                                ("+ log VAB predicho", ["l_vab_pred"], E[E.anio <= 2024])):
+        for mlab, filtro in MUESTRAS:
+            d = filtro(d0).reset_index(drop=True)
+            if mlab == "completa":
+                anios_ev = [a for a in sorted(d.anio.unique()) if a != 2004]
+                ev = lambda t, d=d, anios_ev=anios_ev: {"ev%d" % a: t * (d.anio.values == a) for a in anios_ev}
+                xc, b, se, p = ri(d, y, ev, extra)
+                for a, bb, ss, pp in zip(anios_ev, b, se, p):
+                    filas_ev.append([y, ctrl_lab, a, bb, ss, pp])
+            etapas = {"expansion_2005_2014": d.anio.between(2005, 2014).values,
+                      "meseta_2017_2019": d.anio.between(2017, 2019).values}
+            if (d.anio >= 2021).any():
+                etapas["reexpansion_2021_2025"] = (d.anio >= 2021).values
+            et = lambda t, etapas=etapas: {k: t * v for k, v in etapas.items()}
+            xc, b, se, p = ri(d, y, et, extra)
+            for nom, bb, ss, pp in zip(xc, b, se, p):
+                filas_dd.append([y, ctrl_lab, mlab, nom, bb, ss, 2 * stats.t.sf(abs(bb / ss), 9), pp])
 EV = pd.DataFrame(filas_ev, columns=["resultado_pp", "especificacion", "anio", "coef", "ee_cluster", "p_aleatorizacion"])
-DD = pd.DataFrame(filas_dd, columns=["resultado_pp", "especificacion", "etapa_vs_2004", "coef", "ee_cluster",
-                                     "p_cluster", "p_aleatorizacion"])
+DD = pd.DataFrame(filas_dd, columns=["resultado_pp", "especificacion", "muestra", "etapa_vs_2004", "coef",
+                                     "ee_cluster", "p_cluster", "p_aleatorizacion"])
 print("\nDiferencias en diferencias por etapa (referencia 2004)\n", DD.round(3).to_string(index=False))
 print("\nEvent study, empleo formal con VAB predicho\n",
       EV[(EV.resultado_pp == "emp_formal") & (EV.especificacion == "+ log VAB predicho")].round(3).to_string(index=False))
