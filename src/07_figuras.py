@@ -226,3 +226,23 @@ titulo(ax, "PNC por invalidez y empleo registrado privado",
 fig.savefig(os.path.join(FIG, "fig8_pnc_ventana_movil.png"))
 plt.close(fig)
 print("Figura 8 lista")
+
+# ---------------------------------------------------------------- Figura 9: 5 provincias con mas PNC vs 5 con menos
+S9 = leer("10_pnc_grupos", "series")
+fig, axs = plt.subplots(1, 2, figsize=(9.6, 4.0))
+for ax, var, tit in ((axs[0], "pnc100", "PNC por invalidez cada 100 hab."),
+                     (axs[1], "emp_formal", "Empleo formal, bajos ingresos 18-64 (%)")):
+    for grupo, color in (("tratadas (5)", AZUL), ("control (5)", NARANJA)):
+        g = S9[S9.grupo == grupo]
+        for tramo in (g[g.anio <= 2014], g[g.anio.between(2017, 2019)], g[g.anio >= 2021]):
+            ax.plot(tramo.anio, tramo[var], color=color, lw=2, marker="o", ms=3.5)
+        ax.plot([], [], color=color, lw=2, label="más PNC: SE, Chaco, Formosa, Misiones, Corrientes" if color == AZUL
+                else "menos PNC: TdF, CABA, Santa Cruz, Santa Fe, Chubut")
+    ax.set_title(tit, loc="left", fontsize=10, color=TEXTO)
+axs[1].legend(frameon=False, fontsize=8, loc="lower right")
+fig.suptitle("Las 5 provincias con más PNC frente a las 5 con menos (EPH, deciles 1-3)", x=0.07, ha="left",
+             fontsize=12, fontweight="semibold")
+fig.tight_layout()
+fig.savefig(os.path.join(FIG, "fig9_pnc_grupos.png"))
+plt.close(fig)
+print("Figura 9 lista")
