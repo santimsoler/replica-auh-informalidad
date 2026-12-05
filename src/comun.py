@@ -69,8 +69,14 @@ _cache = {}
 
 
 def _archivo_eph(y, q):
-    if y <= 2011:
-        return os.path.join(DATA, "eph_2005_2011", "t%d%02d_dta.zip" % (q, y % 100))
+    """2003-2015: sitio anterior del INDEC (Stata), en data/eph_2005_2011 o data/eph_2003_2015.
+    2016 en adelante: bases usuarias en texto, en data/eph."""
+    if y <= 2015:
+        for carpeta in ("eph_2005_2011", "eph_2003_2015"):
+            r = os.path.join(DATA, carpeta, "t%d%02d_dta.zip" % (q, y % 100))
+            if os.path.exists(r):
+                return r
+        return os.path.join(DATA, "eph_2003_2015", "t%d%02d_dta.zip" % (q, y % 100))
     return os.path.join(DATA, "eph", "EPH_usu_%d_Trim_%d_txt.zip" % (q, y))
 
 
@@ -475,6 +481,36 @@ def empleo_publico_provincial():
     E = pd.DataFrame(out, columns=["prov", "anio", "empleo_publico_prov"])
     assert E.prov.nunique() == 24, set(PROVS) - set(E.prov)
     return E
+
+
+REGION_PROV = {**{p: "NOA" for p in ("jujuy", "salta", "tucuman", "catamarca", "la rioja", "santiago del estero")},
+               **{p: "NEA" for p in ("corrientes", "chaco", "formosa", "misiones")},
+               **{p: "Cuyo" for p in ("mendoza", "san juan", "san luis")},
+               **{p: "Pampeana" for p in ("caba", "buenos aires", "cordoba", "santa fe", "entre rios", "la pampa")},
+               **{p: "Patagonia" for p in ("neuquen", "rio negro", "chubut", "santa cruz", "tierra del fuego")}}
+
+
+def vab_cepal():
+    """Valor agregado bruto a precios basicos por jurisdiccion y 52 ramas, millones de pesos de 2004,
+    2004-2024 (CEPAL y Ministerio de Economia, Desagregacion provincial del VAB, base 2004, act. 2024).
+    Devuelve formato largo: prov, anio, rama, vab."""
+    f = os.path.join(DATA, "cepal", "Jurisdiccion_52sectores.xlsx")
+    out = []
+    for hoja, d in pd.read_excel(f, sheet_name=None, header=None).items():
+        pr = norm_prov(hoja.replace("_", " ").replace("Ciudad de Buenos Aires", "caba"))
+        if pr not in PROVS:
+            continue
+        anios = [int(str(a)[:4]) if pd.notna(a) else None for a in d.iloc[5, 2:]]
+        for _, r in d.iloc[6:].iterrows():
+            rama = r[1]
+            if not isinstance(rama, str) or rama.startswith("(") or rama.startswith("VAB"):
+                continue
+            for a, v in zip(anios, r.iloc[2:]):
+                if a and pd.notna(v):
+                    out.append((pr, a, rama.strip(), float(v)))
+    V = pd.DataFrame(out, columns=["prov", "anio", "rama", "vab"])
+    assert V.prov.nunique() == 24, set(PROVS) - set(V.prov)
+    return V
 
 
 def guardar(tablas, nombre):

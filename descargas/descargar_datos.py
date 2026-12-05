@@ -6,6 +6,8 @@
 Fuentes:
   data/eph/             EPH continua, bases usuarias 2019-2026 (INDEC)
   data/eph_2005_2011/   EPH continua, 1er y 2do trimestre 2005-2011, formato Stata (sitio anterior INDEC)
+  data/eph_2003_2015/   EPH continua, resto de los trimestres 2003-2015 (sitio anterior INDEC); 2016-2018 en data/eph
+  data/cepal/           VAB provincial por 52 ramas, 2004-2024 (CEPAL y Ministerio de Economia)
   data/oede/            Empleo asalariado registrado privado por provincia (Ministerio de Trabajo, OEDE/SIPA)
   data/empleo_publico/  Planta ocupada de la administracion publica provincial (Min. de Economia, DNAP)
   data/bess/            Boletin Estadistico de la Seguridad Social por jurisdiccion (AUH, PNC, aportantes)
@@ -75,6 +77,24 @@ for y in range(2005, 2012):
         nombre = "t%d%02d_dta.zip" % (q, y % 100)
         bajar(EPH_ANT + nombre, "eph_2005_2011", minimo=100000, zip_=True) or \
             bajar(EPH + nombre, "eph_2005_2011", minimo=100000, zip_=True)
+
+# 2b) EPH 2003-2018 que faltan para el panel de PNC (sitio anterior hasta 2015T2; sitio actual desde 2016T2) ---
+for y in range(2003, 2016):
+    for q in (1, 2, 3, 4):
+        if (y == 2003 and q < 3) or (y == 2015 and q > 2) or (2005 <= y <= 2011 and q <= 2):
+            continue
+        nombre = "t%d%02d_dta.zip" % (q, y % 100)
+        bajar(EPH_ANT + nombre, "eph_2003_2015", minimo=100000, zip_=True) or \
+            bajar(EPH + nombre, "eph_2003_2015", minimo=100000, zip_=True)
+for y in range(2016, 2019):
+    for q in (1, 2, 3, 4):
+        if y == 2016 and q == 1:
+            continue                                      # no publicado (emergencia estadistica)
+        destino = "EPH_usu_%d_Trim_%d_txt.zip" % (q, y)
+        for variante in (destino, "EPH_usu_%dTrim_%d_txt.zip" % (q, y), "EPH_usu_%d_trim_%d_txt.zip" % (q, y),
+                         "EPH_usu_%d%s_Trim_%d_txt.zip" % (q, {1: "er", 2: "do", 3: "er", 4: "to"}[q], y)):
+            if bajar(EPH + variante, "eph", destino, minimo=100000, zip_=True):
+                break
 
 # 3) OEDE ---------------------------------------------------------------------------------------------
 for l in links("https://www.argentina.gob.ar/trabajo/estadisticas/oede-estadisticas-provinciales",

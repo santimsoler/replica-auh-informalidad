@@ -137,6 +137,7 @@ src/04_panel_provincial.py            empleo e informalidad provincial: duplicac
 src/05_canal_fiscal.py                exposición a la AUH vs. recorte de transferencias
 src/06_pnc_provincial.py              PNC por invalidez y empleo registrado
 src/08_pnc_ventana_movil.py           PNC: diferencias en diferencias con ventana movil
+src/09_pnc_bajos_ingresos.py          PNC y empleo formal de la poblacion de bajos ingresos (EPH + VAB CEPAL)
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009

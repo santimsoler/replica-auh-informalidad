@@ -12,6 +12,7 @@ Estructura esperada:
 data/eph/                 EPH_usu_{trimestre}_Trim_{año}_txt.zip, 2019-2026 (INDEC)
 data/eph_2005_2011/       t{trimestre}{aa}_dta.zip, 1er y 2do trimestre 2005-2011 (sitio anterior del INDEC)
 data/oede/                provinciales_serie_empleo_trimestral_2dig.xlsx (OEDE, Ministerio de Trabajo)
+data/cepal/               Jurisdiccion_52sectores.xlsx (VAB provincial, 52 ramas, CEPAL, actualización 2024)
 data/empleo_publico/      planta_ocupada.xlsx (planta ocupada de la APNF provincial, DNAP, Ministerio de Economía)
 data/bess/                boletin_provincias_{aaff,activos,pnc}_2026.xlsx (Secretaría de Seguridad Social)
 data/transferencias/      tna_por_provincia.csv (Presupuesto Abierto, partidas 5.7 y 5.8) y serie_ron_2003_2025.csv
