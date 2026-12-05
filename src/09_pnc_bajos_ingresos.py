@@ -7,7 +7,7 @@ registrado. Debe verse durante la expansion (2004-2015), no durante la meseta (2
 la reexpansion (2021-2023).
 
 Poblacion: personas de 18 a 64 anios de los deciles 1-3 del ingreso per capita familiar (DECCFR), EPH
-continua, 1er y 2do trimestre de cada anio (PONDERA). Resultados por provincia y anio (en puntos):
+continua, 1er y 2do trimestre de cada anio (PONDERA); 2004-2025 sin 2020, 2016 solo 2do trimestre. Resultados por provincia y anio (en puntos):
   emp_formal    ocupados registrados / poblacion (PP07H = 1 o PP07I = 1)
   ocupados      ocupados / poblacion
   informalidad  ocupados no registrados / ocupados
@@ -122,16 +122,16 @@ tab, n, G = mco_fe(Dl, "emp_formal", ["pnc100", "pnc100_lead", "l_vab_pred"], ["
                    ["pnc100", "pnc100_lead"])
 for _, r in tab.iterrows():
     ot.append(["contemporanea y adelantada", r.variable, *r.iloc[1:].tolist(), n, G])
-for lab, (a0, a1) in (("expansion (2004-2014)", (2004, 2014)), ("meseta (2017-2019)", (2016, 2019)),
-                      ("reexpansion (2019-2024)", (2019, 2025)), ("meseta y reexpansion (2017-2024)", (2016, 2025))):
+for lab, (a0, a1) in (("expansion (2004-2015)", (2004, 2015)), ("meseta (2016-2019)", (2016, 2019)),
+                      ("reexpansion (2019-2024)", (2019, 2025)), ("meseta y reexpansion (2016-2024)", (2016, 2025))):
     d = DV[DV.anio.between(a0, a1)]
     if d.anio.nunique() >= 3:
         tab, n, G = mco_fe(d, "emp_formal", ["pnc100", "l_vab_pred"], ["prov", "fe_anio"], ["pnc100"])
         ot.append([lab, "pnc100", *tab.iloc[0, 1:].tolist(), n, G])
 # diferencias largas (corte transversal de 24 provincias): cambio del empleo formal entre dos anios sobre el
 # cambio de PNC cada 100 hab., controlando por el cambio del log VAB predicho; errores robustos (HC1)
-for a0, a1, lab in ((2004, 2014, "diferencia larga 2004-2014 (expansion)"),
-                    (2014, 2019, "diferencia larga 2014-2019 (meseta)"),
+for a0, a1, lab in ((2004, 2015, "diferencia larga 2004-2015 (expansion)"),
+                    (2015, 2019, "diferencia larga 2015-2019 (meseta)"),
                     (2019, 2024, "diferencia larga 2019-2024 (reexpansion)")):
     w0, w1 = DV[DV.anio == a0].set_index("prov"), DV[DV.anio == a1].set_index("prov")
     c = w1.index.intersection(w0.index)

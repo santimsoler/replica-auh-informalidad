@@ -6,15 +6,15 @@ Control (las 5 con menos PNC, entre 0,6 y 1,5 cada 100 hab. en 2024): Tierra del
 Santa Fe y Chubut.
 
 Poblacion: personas de 18 a 64 anios de los deciles 1-3 del ingreso per capita familiar, EPH continua,
-1er y 2do trimestre, 2004-2025 (sin 2015, 2016 ni 2020). Resultados por provincia y anio (puntos):
+1er y 2do trimestre, 2004-2025 (sin 2020; 2016 solo 2do trimestre). Resultados por provincia y anio (puntos):
   emp_formal (ocupados registrados / poblacion), informalidad (no registrados / ocupados), ocupados.
 
 1. Series por grupo (promedio simple de provincias) y PNC cada 100 habitantes.
 2. Event study: y_pt = a_p + d_t + sum_k b_k * T_p * 1[anio = k] (+ log VAB predicho), referencia 2004,
    el ultimo anio antes de la expansion. Inferencia por aleatorizacion: las 252 formas de elegir 5
    tratadas entre las 10 provincias.
-3. Diferencias en diferencias por etapa (referencia 2004): expansion 2005-2014, meseta 2017-2019,
-   reexpansion 2021-2024.
+3. Diferencias en diferencias por etapa (referencia 2004): expansion 2005-2015, meseta 2016-2019,
+   reexpansion 2021-2025.
 4. Mecanismo: si en las tratadas la PNC llego a personas que pueden trabajar, ahi los pensionados deberian
    trabajar mas en negro que en el control, donde serian sobre todo personas con discapacidad.
 """
@@ -121,8 +121,8 @@ for y in ("emp_formal", "informalidad"):
                 xc, b, se, p = ri(d, y, ev, extra)
                 for a, bb, ss, pp in zip(anios_ev, b, se, p):
                     filas_ev.append([y, ctrl_lab, a, bb, ss, pp])
-            etapas = {"expansion_2005_2014": d.anio.between(2005, 2014).values,
-                      "meseta_2017_2019": d.anio.between(2017, 2019).values}
+            etapas = {"expansion_2005_2015": d.anio.between(2005, 2015).values,
+                      "meseta_2016_2019": d.anio.between(2016, 2019).values}
             if (d.anio >= 2021).any():
                 etapas["reexpansion_2021_2025"] = (d.anio >= 2021).values
             et = lambda t, etapas=etapas: {k: t * v for k, v in etapas.items()}
@@ -137,7 +137,7 @@ print("\nEvent study, empleo formal con VAB predicho\n",
       EV[(EV.resultado_pp == "emp_formal") & (EV.especificacion == "+ log VAB predicho")].round(3).to_string(index=False))
 
 # ---------------------------------------------------------------- 4. mecanismo: pensionados que trabajan
-I["etapa"] = np.select([I.anio <= 2014, I.anio <= 2019], ["2004-2014", "2017-2019"], "2021-2025")
+I["etapa"] = np.select([I.anio <= 2015, I.anio <= 2019], ["2004-2015", "2016-2019"], "2021-2025")
 mec = []
 for (et, tr, pe), g in I.groupby(["etapa", "tratada", "pension"]):
     w = g.PONDERA

@@ -20,3 +20,5 @@ data/poblacion/           c1_proyecciones_prov_2010_2040.xls (INDEC)
 ```
 
 Las versiones usadas en `results/`: EPH hasta 2026T2, OEDE hasta 2026T1, BESS por jurisdicción con titulares de AUH a mayo de 2026, Presupuesto Abierto 2026 con datos al 29/11/2026.
+
+EPH 2014T1, 2015T1-T2 y 2016T2-T4: no están en el sitio del INDEC; se tomaron de las copias del paquete `eph` de R (github.com/holatam/data, archivos `.RDS`) y se guardaron en `data/eph/` con el formato de las bases usuarias (`EPH_usu_{q}_Trim_{y}_txt.zip`). La conversión usa `descargas/rds_lector.py`.

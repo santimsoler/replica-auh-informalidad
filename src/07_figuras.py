@@ -234,7 +234,7 @@ for ax, var, tit in ((axs[0], "pnc100", "PNC por invalidez cada 100 hab."),
                      (axs[1], "emp_formal", "Empleo formal, bajos ingresos 18-64 (%)")):
     for grupo, color in (("tratadas (5)", AZUL), ("control (5)", NARANJA)):
         g = S9[S9.grupo == grupo]
-        for tramo in (g[g.anio <= 2014], g[g.anio.between(2017, 2019)], g[g.anio >= 2021]):
+        for tramo in (g[g.anio <= 2019], g[g.anio >= 2021]):
             ax.plot(tramo.anio, tramo[var], color=color, lw=2, marker="o", ms=3.5)
         ax.plot([], [], color=color, lw=2, label="más PNC: SE, Chaco, Formosa, Misiones, Corrientes" if color == AZUL
                 else "menos PNC: TdF, CABA, Santa Cruz, Santa Fe, Chubut")
@@ -251,8 +251,8 @@ print("Figura 9 lista")
 R10 = leer("11_pnc_crecimiento_ventana", "ventanas")
 R10 = R10[R10.resultado_pp == "d_emp_formal"]
 fig, ax = plt.subplots(figsize=(8.2, 4.3))
-ax.axvspan(2003.6, 2011.4, color="#f2f2f2", zorder=0)
-ax.text(2007.5, 1.0, "ventanas dentro de la expansión", transform=ax.get_xaxis_transform(), ha="center", va="top",
+ax.axvspan(2003.6, 2012.4, color="#f2f2f2", zorder=0)
+ax.text(2008, 1.0, "ventanas dentro de la expansión", transform=ax.get_xaxis_transform(), ha="center", va="top",
         fontsize=8.5, color=TEXTO2)
 for k, color, dx in ((3, AZUL, -0.12), (5, NARANJA, 0.12)):
     d = R10[R10.k_anios == k]

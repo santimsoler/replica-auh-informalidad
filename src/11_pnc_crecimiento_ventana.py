@@ -6,13 +6,13 @@ Pregunta: en las provincias donde mas crecieron las PNC en un periodo, crecio me
 pobres en ese mismo periodo?
 
 Datos: panel provincia-anio armado por 09_pnc_bajos_ingresos.py (EPH, personas de 18 a 64 anios de los
-deciles 1-3; 2004-2024 sin 2015, 2016 ni 2020; PNC por invalidez cada 100 hab.; VAB predicho de la CEPAL).
+deciles 1-3; 2004-2024 sin 2020; PNC por invalidez cada 100 hab.; VAB predicho de la CEPAL).
 
 Para cada ventana [a, a+k] (k = 3 y 5 anios, solo si ambos anios tienen EPH):
     D emp_formal_p = alfa + beta_a * D PNC_p + gamma * D log VAB predicho_p + e_p      (24 provincias)
 Inferencia: errores robustos (HC1) y aleatorizacion (999 permutaciones del D PNC entre provincias).
 Se grafica beta_a segun el anio inicial de la ventana. La hipotesis predice beta < 0 en las ventanas de la
-expansion (2004-2014) y de la reexpansion (2019-2024).
+expansion (2004-2015) y de la reexpansion (2019-2024).
 
 Estimacion conjunta: se apilan todas las ventanas de k anios y se estima beta con efectos fijos de ventana
 (shocks comunes) y, en otra version, tambien de provincia (tendencia propia de cada provincia); errores
@@ -71,10 +71,10 @@ R = pd.DataFrame(filas, columns=["resultado_pp", "k_anios", "desde", "hasta", "d
 
 
 def etapa(a0, a1):
-    if a1 <= 2014:
-        return "expansion (ventanas dentro de 2004-2014)"
-    if a0 >= 2014 and a1 <= 2019:
-        return "meseta (2014-2019)"
+    if a1 <= 2015:
+        return "expansion (ventanas dentro de 2004-2015)"
+    if a0 >= 2015 and a1 <= 2019:
+        return "meseta (2015-2019)"
     if a0 >= 2019:
         return "reexpansion (2019-2024)"
     return "mixta"

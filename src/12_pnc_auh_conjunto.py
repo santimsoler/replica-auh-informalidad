@@ -14,7 +14,7 @@ empleo registrado, ponderados con PONDERA). Se compara con los titulares efectiv
                     + g * log VAB predicho_pt + e_pt
 Indice conjunto: beneficios_pt = PNC_pt + AUH_p * 1[t >= 2010] (beneficiarios incompatibles cada 100 hab.).
 Se reportan bP, bA, bD, la prueba conjunta bP = bA = 0 y el efecto implicito para cada provincia entre 2004 y
-2014 (bP * cambio de PNC + bA * AUH). Errores agrupados por provincia y wild bootstrap.
+2015 (bP * cambio de PNC + bA * AUH). Errores agrupados por provincia y wild bootstrap.
 """
 import os
 import numpy as np
@@ -81,19 +81,19 @@ pd.set_option("display.width", 220)
 print("\nEmpleo formal de los pobres 18-64 (pp)\n", T.round(3).to_string(index=False))
 print("\nPrueba conjunta\n", PR.round(3).to_string(index=False))
 
-# ---------------------------------------------------------------- efecto implicito por provincia, 2004-2014
+# ---------------------------------------------------------------- efecto implicito por provincia, 2004-2015
 c = T[(T.control == "+ log VAB predicho") & (T.especificacion == "PNC y AUH")].set_index("variable")
 bP, bA = c.loc["pnc100", "coef_pp_por_beneficiario_cada_100hab"], c.loc["auh_post", "coef_pp_por_beneficiario_cada_100hab"]
 w04 = D[D.anio == 2004].set_index("prov").pnc100
-w14 = D[D.anio == 2014].set_index("prov").pnc100
-EP = pd.DataFrame({"pnc_2004": w04, "pnc_2014": w14, "auh100_2008": AUH, "auh100_2024": real24, "auh100_2026": real})
-EP["efecto_pnc_pp"] = bP * (EP.pnc_2014 - EP.pnc_2004)
+w14 = D[D.anio == 2015].set_index("prov").pnc100
+EP = pd.DataFrame({"pnc_2004": w04, "pnc_2015": w14, "auh100_2008": AUH, "auh100_2024": real24, "auh100_2026": real})
+EP["efecto_pnc_pp"] = bP * (EP.pnc_2015 - EP.pnc_2004)
 EP["efecto_auh_pp"] = bA * (EP.auh100_2008 if EXPO_AUH == "2008" else EP.auh100_2024)
 EP["efecto_conjunto_pp"] = EP.efecto_pnc_pp + EP.efecto_auh_pp
 emp04 = D[D.anio == 2004].set_index("prov").emp_formal
 EP["emp_formal_2004"] = emp04
 EP = EP.sort_values("efecto_conjunto_pp").reset_index().rename(columns={"index": "prov"})
-print("\nEfecto implicito 2004-2014 (con VAB predicho)\n", EP.round(2).to_string(index=False))
+print("\nEfecto implicito 2004-2015 (con VAB predicho)\n", EP.round(2).to_string(index=False))
 
 guardar({"coeficientes": T, "prueba_conjunta": PR, "efecto_por_provincia": EP,
          "auh_potencial": pd.concat([AUH, real24, real], axis=1).reset_index().rename(columns={"index": "prov"})},

@@ -71,6 +71,9 @@ _cache = {}
 def _archivo_eph(y, q):
     """2003-2015: sitio anterior del INDEC (Stata), en data/eph_2005_2011 o data/eph_2003_2015.
     2016 en adelante: bases usuarias en texto, en data/eph."""
+    usu = os.path.join(DATA, "eph", "EPH_usu_%d_Trim_%d_txt.zip" % (q, y))
+    if os.path.exists(usu):
+        return usu
     if y <= 2015:
         for carpeta in ("eph_2005_2011", "eph_2003_2015"):
             r = os.path.join(DATA, carpeta, "t%d%02d_dta.zip" % (q, y % 100))
