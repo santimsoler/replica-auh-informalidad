@@ -34,10 +34,13 @@ for q in (1, 2):
 AUH = pd.concat(pot, axis=1).mean(axis=1).rename("auh100_2008")
 pob26 = poblacion().query("anio == 2026").set_index("prov").poblacion
 real = (100 * titulares_auh() / pob26).rename("auh100_2026")
-print("Hogares elegibles para AUH cada 100 hab. (EPH 2008) vs titulares efectivos 2026: correlacion %.2f"
-      % pd.concat([AUH, real], axis=1).corr().iloc[0, 1])
-
-D["auh100"] = D.prov.map(AUH)
+pob24 = poblacion().query("anio == 2024").set_index("prov").poblacion
+real24 = (100 * titulares_auh(2024) / pob24).rename("auh100_2024")
+print("Correlaciones de la exposicion a la AUH:\n", pd.concat([AUH, real24, real], axis=1).corr().round(2))
+# version alternativa: titulares efectivos de mayo de 2024 (variable de entorno AUH_EXPO=2024)
+EXPO_AUH = os.environ.get("AUH_EXPO", "2008")
+D["auh100"] = D.prov.map(AUH if EXPO_AUH == "2008" else real24)
+print("Exposicion a la AUH usada:", "hogares elegibles EPH 2008" if EXPO_AUH == "2008" else "titulares mayo 2024")
 D["auh_post"] = D.auh100 * (D.anio >= 2010)
 D["auh_dup"] = D.auh100 * (D.anio >= 2024)
 D["beneficios"] = D.pnc100 + D.auh_post
@@ -83,9 +86,9 @@ c = T[(T.control == "+ log VAB predicho") & (T.especificacion == "PNC y AUH")].s
 bP, bA = c.loc["pnc100", "coef_pp_por_beneficiario_cada_100hab"], c.loc["auh_post", "coef_pp_por_beneficiario_cada_100hab"]
 w04 = D[D.anio == 2004].set_index("prov").pnc100
 w14 = D[D.anio == 2014].set_index("prov").pnc100
-EP = pd.DataFrame({"pnc_2004": w04, "pnc_2014": w14, "auh100_2008": AUH, "auh100_2026": real})
+EP = pd.DataFrame({"pnc_2004": w04, "pnc_2014": w14, "auh100_2008": AUH, "auh100_2024": real24, "auh100_2026": real})
 EP["efecto_pnc_pp"] = bP * (EP.pnc_2014 - EP.pnc_2004)
-EP["efecto_auh_pp"] = bA * EP.auh100_2008
+EP["efecto_auh_pp"] = bA * (EP.auh100_2008 if EXPO_AUH == "2008" else EP.auh100_2024)
 EP["efecto_conjunto_pp"] = EP.efecto_pnc_pp + EP.efecto_auh_pp
 emp04 = D[D.anio == 2004].set_index("prov").emp_formal
 EP["emp_formal_2004"] = emp04
@@ -93,6 +96,6 @@ EP = EP.sort_values("efecto_conjunto_pp").reset_index().rename(columns={"index":
 print("\nEfecto implicito 2004-2014 (con VAB predicho)\n", EP.round(2).to_string(index=False))
 
 guardar({"coeficientes": T, "prueba_conjunta": PR, "efecto_por_provincia": EP,
-         "auh_potencial": pd.concat([AUH, real], axis=1).reset_index().rename(columns={"index": "prov"})},
-        "12_pnc_auh_conjunto")
+         "auh_potencial": pd.concat([AUH, real24, real], axis=1).reset_index().rename(columns={"index": "prov"})},
+        "12_pnc_auh_conjunto" + ("" if EXPO_AUH == "2008" else "_titulares2024"))
 print("\nListo: results/12_pnc_auh_conjunto.xlsx")

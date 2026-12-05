@@ -360,10 +360,12 @@ def cobertura_auh():
     return s
 
 
-def titulares_auh():
-    """Titulares de AUH por jurisdiccion (BESS por jurisdiccion, cuadro 5.9, mismo periodo que cobertura_auh)."""
-    d = pd.read_excel(os.path.join(DATA, "bess", "boletin_provincias_aaff_2026.xlsx"), sheet_name="5.9",
-                      header=None)
+def titulares_auh(anio=2026):
+    """Titulares de AUH por jurisdiccion (BESS por jurisdiccion, cuadro 5.9). 2026: mayo de 2026 (edicion
+    vigente); 2024: mayo de 2024 (edicion anterior, recuperada del archivo de Internet)."""
+    f = os.path.join(DATA, "bess", "boletin_provincias_aaff_%d.xlsx" % anio)
+    hoja = [h for h in pd.ExcelFile(f).sheet_names if h.startswith("5.9")][0]
+    d = pd.read_excel(f, sheet_name=hoja, header=None)
     d = d.iloc[7:31, [0, 5]]
     d.columns = ["prov", "auh"]
     d["prov"] = d.prov.map(norm_prov)
