@@ -246,3 +246,26 @@ fig.tight_layout()
 fig.savefig(os.path.join(FIG, "fig9_pnc_grupos.png"))
 plt.close(fig)
 print("Figura 9 lista")
+
+# ---------------------------------------------------------------- Figura 10: crecimiento de PNC y del empleo formal
+R10 = leer("11_pnc_crecimiento_ventana", "ventanas")
+R10 = R10[R10.resultado_pp == "d_emp_formal"]
+fig, ax = plt.subplots(figsize=(8.2, 4.3))
+ax.axvspan(2003.6, 2011.4, color="#f2f2f2", zorder=0)
+ax.text(2007.5, 1.0, "ventanas dentro de la expansión", transform=ax.get_xaxis_transform(), ha="center", va="top",
+        fontsize=8.5, color=TEXTO2)
+for k, color, dx in ((3, AZUL, -0.12), (5, NARANJA, 0.12)):
+    d = R10[R10.k_anios == k]
+    ax.errorbar(d.desde + dx, d.beta, yerr=1.96 * d.ee_hc1, fmt="o", color=color, ms=5, lw=1.5, capsize=0,
+                label="ventanas de %d años" % k)
+ax.axhline(0, color=TEXTO, lw=0.8)
+ax.set_ylim(-6, 6)
+ax.set_xticks(range(2004, 2023, 2))
+ax.set_xlabel("Año inicial de la ventana")
+ax.set_ylabel("pp de empleo formal por PNC cada 100 hab.")
+ax.legend(frameon=False, fontsize=8.5, loc="lower left")
+titulo(ax, "Crecimiento de las PNC y del empleo formal de los pobres",
+       "24 provincias, EPH deciles 1-3, 18-64 años. Intervalo del 95% (recortado en ±6).")
+fig.savefig(os.path.join(FIG, "fig10_pnc_crecimiento_ventana.png"))
+plt.close(fig)
+print("Figura 10 lista")

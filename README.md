@@ -75,6 +75,10 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 ![PNC grupos](results/figuras/fig9_pnc_grupos.png)
 
+**10. Con las 24 provincias, donde más crecen las PNC crece algo menos el empleo formal de los pobres durante la expansión, pero solo es significativo dentro de cada región.** Para cada ventana de 3 o 5 años se relaciona el cambio del empleo formal de los pobres de 18 a 64 años con el cambio de las PNC cada 100 habitantes, controlando por el VAB predicho. En las ventanas de la expansión (2004-2014) el coeficiente es negativo en 11 de 14, entre −0,1 y −0,5 pp por PNC, pero ninguna ventana es significativa por sí sola. Apilando las ventanas de la expansión: −0,2 pp con efectos fijos de ventana (p *wild* 0,30 y 0,48), −0,3 ponderando por casos de la EPH (p 0,10 y 0,15) y −0,6 comparando provincias de la misma región (p 0,07 y 0,02). Con efectos fijos de provincia, que absorben la tendencia propia de cada una, baja a −0,1 o −0,2 (p > 0,78). Después de 2014 las PNC casi no cambian y las ventanas no informan.
+
+![PNC crecimiento](results/figuras/fig10_pnc_crecimiento_ventana.png)
+
 ## Estado de la réplica de 2009
 
 **La muestra se reproduce, el resultado no.** Con los datos de 2005-2011:
@@ -145,6 +149,7 @@ src/06_pnc_provincial.py              PNC por invalidez y empleo registrado
 src/08_pnc_ventana_movil.py           PNC: diferencias en diferencias con ventana movil
 src/09_pnc_bajos_ingresos.py          PNC y empleo formal de la poblacion de bajos ingresos (EPH + VAB CEPAL)
 src/10_pnc_grupos.py                  5 provincias con mas PNC vs. 5 con menos: event study y mecanismo
+src/11_pnc_crecimiento_ventana.py     crecimiento de PNC y de empleo formal de los pobres, ventanas moviles
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
