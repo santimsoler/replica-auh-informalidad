@@ -65,6 +65,10 @@ Garganta y Gasparini (2015) estimaron ese desincentivo para la creación de la A
 
 Con la población del paper (informales y desocupados pobres de la EPH, deciles 1-3), la formalización tampoco cae más después de 2024 donde hay más AUH + PNC por habitante: −0,4 pp por desvío estándar (p = 0,61; con hijos −0,5, sin hijos +0,1), ni con las PNC solas (−0,4 pp, p = 0,55). En 2005-2011, con la misma población, ni el nivel de PNC de la provincia ni su aumento año a año se asocian con la formalización (efectos de −0,1 y +0,2 pp por desvío estándar, p > 0,78), tampoco en el grupo sin hijos, que es el que en el paper explica el resultado.
 
+**7. La expansión de las PNC tampoco frenó el empleo registrado de las provincias donde más crecieron (DiD con ventana móvil).** Las PNC por invalidez se multiplicaron por 13 entre 2003 y 2015. La expansión fue gradual: la tasa de crecimiento más alta es la de 2009 (+41%), el mayor aumento en cantidad es el de 2011, y en casi todas las provincias el mayor salto se da entre 2010 y 2012. Para cada corte entre 2003 y 2015 se compararon los 8 (y 12) trimestres anteriores y posteriores, entre las 6 provincias con mayor aumento de cobertura y las 6 con menor aumento (inferencia por aleatorización sobre las 924 asignaciones posibles). Con los cortes de la etapa de mayor expansión (2008-2012), el empleo registrado de las provincias tratadas crece **más**, no menos, que el del control (entre −0,3% y +6,7%). Ningún corte de esa etapa da un coeficiente negativo significativo. El pico positivo de 2008-2009 coincide con la crisis internacional, que golpeó más a la Patagonia, Santa Fe y la Ciudad. La serie sigue el ciclo regional, no el calendario de las PNC.
+
+![PNC ventana móvil](results/figuras/fig8_pnc_ventana_movil.png)
+
 ## Estado de la réplica de 2009
 
 **La muestra se reproduce, el resultado no.** Con los datos de 2005-2011:
@@ -90,6 +94,7 @@ El detalle de lo probado y las preguntas pendientes para los autores está en la
 | Heterogeneidad provincial (EPH) | EPH + BESS | Triple diferencia con tres medidas de exposición (cobertura de AUH 2026; menores en hogares sin empleo registrado, EPH 2022-23; ingreso relativo); efectos fijos provincia × panel; errores por hogar y por provincia |
 | Heterogeneidad provincial (administrativa) | OEDE/SIPA 2004-2026; EPH | Log del empleo registrado privado y tasa de informalidad provincial; efectos fijos provincia × trimestre del año y trimestre; exposición × post; un escalón por medida de la AUH (2009, 2011, 2015, 2020-21, 2024) |
 | Empleo público provincial | DNAP (planta ocupada de la APNF provincial) 2017-2025, OEDE | Control por log del empleo público provincial; empleo privado + público provincial; empleo público provincial como resultado |
+| PNC, DiD con ventana móvil | BESS (PNC por invalidez 2001-2025), OEDE trimestral 2001-2016 | 6 provincias con mayor aumento de cobertura contra 6 con menor aumento, y la intensidad en las 24; un corte por trimestre, ventanas de 8 y 12 trimestres; inferencia por aleatorización |
 | Canal fiscal | Presupuesto Abierto, RON, OEDE | Exposición a la AUH y al recorte de transferencias no automáticas en la misma regresión |
 | PNC por invalidez | BESS | Panel provincial 2001-2025 con efectos fijos; rezagos, *lead*, tendencias y 2SLS *shift-share* |
 
@@ -131,6 +136,7 @@ src/03_did_2024.py                    duplicación 2024: estricta, ampliada, rob
 src/04_panel_provincial.py            empleo e informalidad provincial: duplicación y medidas de la AUH
 src/05_canal_fiscal.py                exposición a la AUH vs. recorte de transferencias
 src/06_pnc_provincial.py              PNC por invalidez y empleo registrado
+src/08_pnc_ventana_movil.py           PNC: diferencias en diferencias con ventana movil
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009

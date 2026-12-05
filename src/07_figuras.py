@@ -202,3 +202,27 @@ titulo(ax, "Duplicación 2024: todas las estimaciones",
 fig.savefig(os.path.join(FIG, "fig7_did_2024_robusteces.png"))
 plt.close(fig)
 print("Figura 7 lista")
+
+# ---------------------------------------------------------------- Figura 8: PNC, DiD con ventana movil
+R8 = leer("08_pnc_ventana_movil", "ventana_movil")
+fig, ax = plt.subplots(figsize=(8.2, 4.3))
+ax.axvspan(2009, 2013, color="#f2f2f2", zorder=0)
+ax.text(2011, 1.0, "mayor expansión de PNC\n(2009-2012)", transform=ax.get_xaxis_transform(), ha="center",
+        va="top", fontsize=8.5, color=TEXTO2)
+for esp, color, etq in (("6 vs 6, aumento 2003-08", AZUL, "grupos por aumento 2003-08"),
+                        ("6 vs 6, aumento 2008-15", NARANJA, "grupos por aumento 2008-15")):
+    d = R8[(R8.especificacion == esp) & (R8.ventana_trim == 8)]
+    x = d.anio + (d.trim - 1) / 4
+    if color == AZUL:
+        ax.fill_between(x, d.beta_pct - 196 * d.ee_cluster, d.beta_pct + 196 * d.ee_cluster, color=AZUL, alpha=0.15,
+                        lw=0)
+    ax.plot(x, d.beta_pct, color=color, lw=2, label=etq)
+ax.axhline(0, color=TEXTO, lw=0.8)
+ax.set_xlabel("Corte (ventana de 8 trimestres antes y 8 después)")
+ax.set_ylabel("Tratadas − control (%)")
+ax.legend(frameon=False, fontsize=8.5, loc="lower right")
+titulo(ax, "PNC por invalidez y empleo registrado privado",
+       "Las 6 provincias con mayor aumento de PNC contra las 6 con menor aumento. Banda: IC 95% (grupos 2003-08).")
+fig.savefig(os.path.join(FIG, "fig8_pnc_ventana_movil.png"))
+plt.close(fig)
+print("Figura 8 lista")
