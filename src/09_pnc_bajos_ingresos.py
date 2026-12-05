@@ -24,7 +24,7 @@ dentro de la misma provincia y anio. Es descriptivo: una discapacidad tambien re
 """
 import numpy as np
 import pandas as pd
-from comun import (cargar_eph, existe_eph, pnc_invalidez, poblacion, vab_cepal, mco_fe, mco, guardar, PROVS,
+from comun import (cargar_eph, existe_eph, pnc_invalidez, poblacion, vab_cepal, mco_fe, guardar, PROVS,
                    REGION_PROV)
 
 # ---------------------------------------------------------------- EPH: poblacion de bajos ingresos
@@ -122,11 +122,28 @@ tab, n, G = mco_fe(Dl, "emp_formal", ["pnc100", "pnc100_lead", "l_vab_pred"], ["
                    ["pnc100", "pnc100_lead"])
 for _, r in tab.iterrows():
     ot.append(["contemporanea y adelantada", r.variable, *r.iloc[1:].tolist(), n, G])
-for lab, (a0, a1) in (("expansion (hasta 2015)", (2003, 2015)), ("meseta y reexpansion (2016-2025)", (2016, 2025))):
+for lab, (a0, a1) in (("expansion (2004-2014)", (2004, 2014)), ("meseta (2017-2019)", (2016, 2019)),
+                      ("reexpansion (2019-2024)", (2019, 2025)), ("meseta y reexpansion (2017-2024)", (2016, 2025))):
     d = DV[DV.anio.between(a0, a1)]
     if d.anio.nunique() >= 3:
         tab, n, G = mco_fe(d, "emp_formal", ["pnc100", "l_vab_pred"], ["prov", "fe_anio"], ["pnc100"])
         ot.append([lab, "pnc100", *tab.iloc[0, 1:].tolist(), n, G])
+# diferencias largas (corte transversal de 24 provincias): cambio del empleo formal entre dos anios sobre el
+# cambio de PNC cada 100 hab., controlando por el cambio del log VAB predicho; errores robustos (HC1)
+for a0, a1, lab in ((2004, 2014, "diferencia larga 2004-2014 (expansion)"),
+                    (2014, 2019, "diferencia larga 2014-2019 (meseta)"),
+                    (2019, 2024, "diferencia larga 2019-2024 (reexpansion)")):
+    w0, w1 = DV[DV.anio == a0].set_index("prov"), DV[DV.anio == a1].set_index("prov")
+    c = w1.index.intersection(w0.index)
+    dy = (w1.emp_formal - w0.emp_formal)[c]
+    X = np.column_stack([np.ones(len(c)), (w1.pnc100 - w0.pnc100)[c], (w1.l_vab_pred - w0.l_vab_pred)[c]])
+    b = np.linalg.lstsq(X, dy.values, rcond=None)[0]
+    u = dy.values - X @ b
+    XtX = np.linalg.inv(X.T @ X)
+    Vb = XtX @ (X.T * u ** 2) @ X @ XtX * len(c) / (len(c) - 3)
+    ee = np.sqrt(Vb[1, 1])
+    from scipy import stats as _st
+    ot.append([lab, "cambio pnc100", b[1], ee, 2 * _st.t.sf(abs(b[1] / ee), len(c) - 3), np.nan, len(c), len(c)])
 for pr in PROVS:
     tab, n, G = mco_fe(DV[DV.prov != pr], "emp_formal", ["pnc100", "l_vab_pred"], ["prov", "fe_anio"],
                        ["pnc100"], boot=False)
@@ -139,13 +156,13 @@ print("\nChequeos (empleo formal, con VAB predicho)\n", OT.round(3).to_string(in
 I["edad2"] = I.CH06 ** 2
 I["mujer"] = (I.CH04 == 2).astype(float)
 I["prov_anio"] = I.prov + "_" + I.anio.astype(str)
-I["hid"] = np.arange(len(I))                     # errores robustos (sin agrupar)
 mec = []
-for periodo, d in (("todos los anios", I), ("2005-2011", I[I.anio.between(2005, 2011)]),
-                   ("2019-2025", I[I.anio >= 2019])):
-    r, _, _ = mco(d, ["pension", "CH06", "edad2", "mujer"], ["prov_anio"], y="emp_formal")
+for periodo, d in (("todos los anios", I), ("2004-2014", I[I.anio.between(2004, 2014)]),
+                   ("2017-2025", I[I.anio >= 2017])):
+    tab, _, _ = mco_fe(d.reset_index(drop=True), "emp_formal", ["pension", "CH06", "edad2", "mujer"],
+                       ["prov_anio"], ["pension"], boot=False)          # EF provincia x anio, cluster provincia
     tasa = d.groupby("pension").apply(lambda g: 100 * np.average(g.emp_formal, weights=g.PONDERA))
-    mec.append([periodo, tasa.get(0.0), tasa.get(1.0), 100 * r["pension"][0], 100 * r["pension"][1], len(d)])
+    mec.append([periodo, tasa.get(0.0), tasa.get(1.0), 100 * tab.coef[0], 100 * tab.ee_cluster_prov[0], len(d)])
 MEC = pd.DataFrame(mec, columns=["periodo", "emp_formal_sin_pension_pct", "emp_formal_con_pension_pct",
                                  "diferencia_condicional_pp", "ee_pp", "N"])
 print("\nEmpleo formal de quienes cobran jubilacion o pension (bajos ingresos, 18-64)\n", MEC.round(2).to_string(index=False))

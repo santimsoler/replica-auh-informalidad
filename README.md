@@ -69,6 +69,8 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 ![PNC ventana móvil](results/figuras/fig8_pnc_ventana_movil.png)
 
+**8. En la población de bajos ingresos, más PNC se asocia con menos empleo formal, pero el efecto no es significativo y no aparece en la reexpansión.** Personas de 18 a 64 años de los deciles 1-3 (EPH, primer semestre, 2004-2024 sin 2015, 2016 ni 2020), por provincia y año. Una PNC más cada 100 habitantes se asocia con entre −0,21 y −0,36 pp de empleo formal sobre población (entre −0,5 y −0,8 pp por desvío estándar), con p de *wild bootstrap* entre 0,05 y 0,21, controlando por el VAB provincial de la CEPAL (total, predicho por la estructura sectorial o de sectores exógenos) y por región × año. Con tendencias provinciales baja a −0,08 (p = 0,79). Sacando una provincia por vez va de −0,13 a −0,37; Santiago del Estero no explica el resultado. Por etapas: −0,25 en la expansión 2004-2014 (p = 0,32) y +1,09 en la reexpansión 2019-2024 (p = 0,18); en diferencias largas, −0,45 en 2004-2014 (p = 0,17) y 0,00 en 2019-2024. Quienes cobran una pensión tienen 2% de empleo formal, frente a 17% de quienes no la cobran, pero eso también refleja la discapacidad y no solo la incompatibilidad.
+
 ## Estado de la réplica de 2009
 
 **La muestra se reproduce, el resultado no.** Con los datos de 2005-2011:
