@@ -79,6 +79,8 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 ![PNC crecimiento](results/figuras/fig10_pnc_crecimiento_ventana.png)
 
+**11. El efecto conjunto de PNC y AUH tampoco es significativo, y casi todo lo que aparece viene de las PNC.** Para la AUH no hay serie histórica de titulares por provincia; se usan los hogares elegibles cada 100 habitantes medidos con la EPH 2008, antes de su creación (correlación de 0,86 con los titulares efectivos de 2026), interactuados con el inicio en 2010 y con la duplicación de 2024. Sobre el empleo formal de los pobres de 18 a 64 años, con el VAB predicho: PNC −0,23 pp por beneficiario cada 100 habitantes (p *wild* 0,21), AUH −0,05 (p 0,88), duplicación −0,19 (p 0,77); prueba conjunta PNC = AUH = 0, p = 0,35. El índice conjunto (PNC + AUH cada 100 habitantes) da −0,15 (p 0,32). El efecto implícito entre 2004 y 2014 va de −2,1 pp en Formosa, Santiago del Estero y Chaco a −0,2 pp en Tierra del Fuego; tres cuartas partes corresponden a las PNC.
+
 ## Estado de la réplica de 2009
 
 **La muestra se reproduce, el resultado no.** Con los datos de 2005-2011:
@@ -150,6 +152,7 @@ src/08_pnc_ventana_movil.py           PNC: diferencias en diferencias con ventan
 src/09_pnc_bajos_ingresos.py          PNC y empleo formal de la poblacion de bajos ingresos (EPH + VAB CEPAL)
 src/10_pnc_grupos.py                  5 provincias con mas PNC vs. 5 con menos: event study y mecanismo
 src/11_pnc_crecimiento_ventana.py     crecimiento de PNC y de empleo formal de los pobres, ventanas moviles
+src/12_pnc_auh_conjunto.py            efecto conjunto de PNC y AUH sobre el empleo formal de los pobres
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009

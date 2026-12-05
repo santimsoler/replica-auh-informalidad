@@ -7,6 +7,6 @@ import sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 for s in ["01_replica_gg_2009.py", "02_diagnostico_definiciones_2009.py", "03_did_2024.py",
-          "04_panel_provincial.py", "05_canal_fiscal.py", "06_pnc_provincial.py", "08_pnc_ventana_movil.py", "09_pnc_bajos_ingresos.py", "10_pnc_grupos.py", "11_pnc_crecimiento_ventana.py", "07_figuras.py"]:
+          "04_panel_provincial.py", "05_canal_fiscal.py", "06_pnc_provincial.py", "08_pnc_ventana_movil.py", "09_pnc_bajos_ingresos.py", "10_pnc_grupos.py", "11_pnc_crecimiento_ventana.py", "12_pnc_auh_conjunto.py", "07_figuras.py"]:
     print("\n" + "=" * 90 + "\n" + s + "\n" + "=" * 90)
     runpy.run_path(os.path.join(AQUI, s), run_name="__main__")
