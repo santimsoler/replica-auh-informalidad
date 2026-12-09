@@ -190,10 +190,14 @@ def _meat(Xu, g):
     return S.T @ S, len(cortes)
 
 
-def mco(df, cont, dums=(), y="y", grupo="hid"):
-    """MCO con errores CR1 agrupados. Devuelve dict nombre -> (coef, ee, p) y la matriz de varianzas."""
+def mco(df, cont, dums=(), y="y", grupo="hid", peso=None):
+    """MCO con errores CR1 agrupados. Devuelve dict nombre -> (coef, ee, p) y la matriz de varianzas.
+    peso: columna de ponderadores (p. ej. PONDERA) para minimos cuadrados ponderados."""
     X, nombres = matriz(df, cont, dums)
     yv = df[y].values.astype(float)
+    if peso is not None:
+        sw = np.sqrt(df[peso].values.astype(float) / df[peso].mean())
+        X, yv = X * sw[:, None], yv * sw
     g = pd.factorize(df[grupo])[0]
     XtX = np.linalg.pinv(X.T @ X)
     b = XtX @ X.T @ yv

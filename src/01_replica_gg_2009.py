@@ -89,6 +89,21 @@ print("\nCUADRO 2 - efecto de la AUH 2009 (MCO y efecto marginal del probit, que
       C2.round(4).to_string(index=False))
 bp, sp, pp = probit(S, BASE + CTRL, FE3)
 
+# ---------------------------------------------------------------- con ponderadores de la EPH (PONDERA)
+# El DT 133 no dice si se usaron. Con PONDERA del primer trimestre del panel, MCO ponderado.
+tasas_p = (D.groupby(["anio", "treat"]).apply(lambda g: 100 * np.average(g.y, weights=g.PONDERA)).unstack())
+tasas_p.columns = ["tasa_sin_hijos_ponderada", "tasa_con_hijos_ponderada"]
+tasas_p = tasas_p.reset_index()
+print("\nTasa de formalizacion ponderada (%) por panel\n", tasas_p.round(1).to_string(index=False))
+fp = []
+for nombre, d, cont, dums, paper, paper_post in especs[:3]:
+    r, _, _ = mco(d, cont, dums, peso="PONDERA")
+    b, se, p = r["treat_x_post"]
+    fp.append([nombre, b, se, p, r["post"][0] if "post" in r else np.nan, paper, paper_post, len(d)])
+C2P = pd.DataFrame(fp, columns=["especificacion", "mco_ponderado_treat_x_post", "ee", "p", "post",
+                                "paper_treat_x_post", "paper_post", "N"])
+print("\nCUADRO 2 con PONDERA\n", C2P.round(4).to_string(index=False))
+
 # ---------------------------------------------------------------- PNC y formalizacion de la poblacion del paper
 # Informales y desocupados pobres (deciles 1-3), con y sin hijos: formal en t+1 sobre el nivel de PNC por
 # invalidez de la provincia en t y su aumento entre t y t+1 (cada 100 hab.), con EF de provincia y de anio.
@@ -121,7 +136,7 @@ print("\nPlacebos\n", PL.round(4).to_string(index=False))
 
 pnc_desc = D.groupby(["anio", "treat"]).agg(pnc_t=("pnc_t", "mean"), aumento_pnc=("d_pnc", "mean"),
                                             pension_hogar=("hh_pension", "mean")).reset_index()
-guardar({"cuadro1": c1, "tasas": tasas, "cuadro2_pnc": C2, "placebos": PL, "pnc_muestra": pnc_desc, "pnc_formalizacion": PN,
+guardar({"cuadro1": c1, "tasas": tasas, "cuadro2_pnc": C2, "tasas_ponderadas": tasas_p, "cuadro2_ponderado": C2P, "placebos": PL, "pnc_muestra": pnc_desc, "pnc_formalizacion": PN,
          "tendencias": pd.DataFrame([["tendencias paralelas previas (no reportado en el DT 133)", F, pF]],
                                     columns=["test", "F", "p"]),
          "probit": pd.DataFrame([["(3) probit, coeficiente", bp, sp, pp]], columns=["especificacion", "coef", "ee", "p"])},
