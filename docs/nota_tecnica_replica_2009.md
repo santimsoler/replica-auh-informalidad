@@ -80,6 +80,17 @@ El efecto marginal del probit es el efecto del tratamiento sobre los tratados en
 
 3. **Una o dos observaciones por persona, desocupados, deciles.** Ajustan el N, pero no el patrón temporal.
 
+4. **Ponderadores (`PONDERA`).** Con las tasas ponderadas, el grupo sin hijos sí sube después de 2009 (de 4,9% en 2008-09 a 10,5% en 2009-10 y 9,0% en 2010-11), y la diferencia en diferencias sin controles pasa a −0,022 (ee 0,020; p = 0,25), con Post = +0,032. Los ponderadores explican una parte del salto del grupo de control y mueven el resultado en la dirección del paper, pero no alcanzan su magnitud (Post = +0,108; −0,0765).
+
+   | Panel | Sin hijos, sin ponderar (%) | Sin hijos, ponderado (%) | Con hijos, sin ponderar (%) | Con hijos, ponderado (%) |
+   |---|---|---|---|---|
+   | 2005-2006 | 6,1 | 5,5 | 6,4 | 6,3 |
+   | 2006-2007 | 8,4 | 8,6 | 8,2 | 9,4 |
+   | 2007-2008 | 7,2 | 6,9 | 9,2 | 9,6 |
+   | 2008-2009 | 5,6 | 4,9 | 9,4 | 9,3 |
+   | 2009-2010 | 6,7 | 10,5 | 7,7 | 7,8 |
+   | 2010-2011 | 7,2 | 9,0 | 10,2 | 11,0 |
+
 ## 5. Preguntas para los autores
 
 Para completar la réplica haría falta conocer:
