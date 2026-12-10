@@ -64,7 +64,9 @@ def norm_prov(s):
 COLS_EPH = ["CODUSU", "NRO_HOGAR", "COMPONENTE", "REGION", "AGLOMERADO", "CH03", "CH04", "CH06",
             "CH07", "CH08", "NIVEL_ED", "ESTADO", "CAT_OCUP", "PP07H", "PP07I", "PP07G1", "PP07G2",
             "PP07G3", "PP07G4", "PP04A", "PP04C", "PP04C99", "PP04B_COD", "IPCF", "ITF", "DECCFR", "V2_M",
-            "PONDERA", "P21", "PP3E_TOT"]
+            "PONDERA", "P21", "PP3E_TOT", "V5_M", "V21_M", "T_VI",
+            # cuestionario redisenado (bases desde 2024T1): ingresos por fuente y aportes de los independientes
+            "V2_01_M", "V2_02_M", "V2_03_M", "V5_01_M", "V5_02_M", "V5_03_M", "PP05I"]
 
 # Umbral de ingreso de la ocupacion principal (P21) por encima del cual Garganta y Gasparini clasifican a un
 # cuentapropista como formal: mayor P21 de los cuentapropistas que su base clasifica como informales
@@ -116,6 +118,11 @@ def cargar_eph(y, q):
         n = [x for x in zf.namelist() if "individual" in x.lower() and x.lower().endswith(".txt")][0]
         df = pd.read_csv(zf.open(n), sep=";", decimal=",", low_memory=False, encoding="latin-1")
     df.columns = [c.upper().strip() for c in df.columns]
+    # Desde 2024T1 las bases traen los ingresos no laborales desagregados (V2_01..03, V5_01..03) en lugar de
+    # V2_M y V5_M: se reconstruyen los totales para mantener la serie.
+    for tot, partes in (("V2_M", ("V2_01_M", "V2_02_M", "V2_03_M")), ("V5_M", ("V5_01_M", "V5_02_M", "V5_03_M"))):
+        if tot not in df.columns and all(p_ in df.columns for p_ in partes):
+            df[tot] = sum(pd.to_numeric(df[p_], errors="coerce").clip(lower=0).fillna(0) for p_ in partes)
     df = df.reindex(columns=COLS_EPH)
     df["CODUSU"] = df["CODUSU"].astype(str).str.strip()
     for c in COLS_EPH[1:]:
@@ -127,6 +134,15 @@ def cargar_eph(y, q):
     grande = df.PP04C.between(6, 12) | df.PP04C99.isin([2, 3])
     # definicion "productiva" (SEDLAC/CEDLAS): asalariado de empresa > 5 o del sector publico, o patron de empresa > 5
     df["formal_priv"] = (df.formal.astype(bool) & (df.PP04A == 2)).astype(int)     # registrado en el sector privado
+    # registro = asalariado con descuento jubilatorio o independiente que aporta como monotributista o autonomo
+    # (PP05I = 1 o 3; solo desde 2024T1). El monotributo social (PP05I = 2) se marca aparte.
+    indep = ocup & df.CAT_OCUP.isin([1, 2])
+    df["registro"] = np.where(df.PP05I.notna().any(),
+                              (ocup & (((df.CAT_OCUP == 3) & (df.PP07H == 1)) | (indep & df.PP05I.isin([1, 3])))),
+                              np.nan)
+    df["monotributo_social"] = np.where(df.PP05I.notna().any(), (indep & (df.PP05I == 2)), np.nan)
+    df["cobra_auh"] = np.where(df.V5_01_M.notna().any(), (df.V5_01_M > 0), np.nan)          # incluye Tarjeta Alimentar
+    df["cobra_otra_pension"] = np.where(df.V2_03_M.notna().any(), (df.V2_03_M > 0), np.nan)  # discapacidad, PUAM, etc.
     # definicion de Garganta y Gasparini: asalariado con descuento jubilatorio o cuentapropista con P21 > umbral
     # Fuera de 2005-2011 el umbral se aproxima por su posicion en la distribucion: en 2010-2011 dejaba por
     # debajo, en promedio, al 25,5% de los ocupados con ingreso (P21 > 0, ponderado con PONDERA).

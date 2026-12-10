@@ -94,6 +94,20 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 El detalle está en la [nota técnica](docs/nota_tecnica_replica_2009.md).
 
+## Tarjeta Alimentar y rediseño de la EPH
+
+**Rediseño del cuestionario.** Las bases de la EPH desde 2024T1 traen el ingreso por AUH y Asignación por Embarazo *incluida la Tarjeta Alimentar* (`V5_01_M`), otras pensiones como discapacidad, madre de 7 hijos o PUAM (`V2_03_M`) y, para los independientes, si aportaron como monotributistas, monotributistas sociales o autónomos (`PP05I`). Con eso `comun.py` define `registro` (asalariado con descuento jubilatorio o independiente que aporta como monotributista o autónomo; solo desde 2024), `monotributo_social`, `cobra_auh` y `cobra_otra_pension`. Como esas bases ya no traen `V2_M` ni `V5_M`, se reconstruyen sumando sus componentes (antes de esta corrección la pensión en el hogar figuraba en cero desde 2024; los resultados de los scripts 03 y 09 a 12 se recalcularon).
+
+**Cuánto aumentó el ingreso por transferencias de los hogares elegibles** ([`src/14_tarjeta_alimentar_eph.py`](src/14_tarjeta_alimentar_eph.py); hogares con menores, sin miembros registrados, deciles 1-3, entre los que declaran el subsidio):
+
+| Etapa | Subsidio en canastas básicas totales | Subsidio / AUH teórica | Peso en el ingreso familiar |
+|---|---|---|---|
+| 2016-2019 (sin Tarjeta) | 0,47 | 0,83 | 28% |
+| 2020-2023 (con Tarjeta) | 0,60 | 1,36 | 37% |
+| 2024-2026 (duplicación) | 0,64 | 1,12 | 37% |
+
+La Tarjeta Alimentar subió el subsidio declarado de 0,83 a 1,36 veces la AUH teórica (de 1,00 a 1,68 en hogares con un hijo) y su peso en el ingreso familiar de 28% a 37%. La duplicación de 2024 recuperó el valor real perdido en 2023 (de 0,55 a 0,70 canastas entre 2023T2 y 2024T4), pero no aumentó el peso de las transferencias en el ingreso familiar respecto de 2020-2023.
+
 ## Dosis real de la AUH (AUH / canasta básica total)
 
 [`src/13_auh_dosis_canasta.py`](src/13_auh_dosis_canasta.py) usa la variación en el tiempo del valor real de la AUH: el monto por hijo pasó de 0,25 canastas básicas totales del adulto equivalente en 2016-2017 a 0,14 a fines de 2023 y a 0,29 en 2025. Con 22 paneles trimestrales 2016-2026 (sin los de la pandemia):
@@ -173,6 +187,7 @@ src/10_pnc_grupos.py                  5 provincias con mas PNC vs. 5 con menos: 
 src/11_pnc_crecimiento_ventana.py     crecimiento de PNC y de empleo formal de los pobres, ventanas moviles
 src/12_pnc_auh_conjunto.py            efecto conjunto de PNC y AUH sobre el empleo formal de los pobres
 src/13_auh_dosis_canasta.py           dosis real de la AUH (AUH / canasta basica total) y formalizacion
+src/14_tarjeta_alimentar_eph.py       ingreso por AUH + Tarjeta Alimentar en la EPH por hogar
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
