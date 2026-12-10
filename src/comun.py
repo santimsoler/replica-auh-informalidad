@@ -64,7 +64,14 @@ def norm_prov(s):
 COLS_EPH = ["CODUSU", "NRO_HOGAR", "COMPONENTE", "REGION", "AGLOMERADO", "CH03", "CH04", "CH06",
             "CH07", "CH08", "NIVEL_ED", "ESTADO", "CAT_OCUP", "PP07H", "PP07I", "PP07G1", "PP07G2",
             "PP07G3", "PP07G4", "PP04A", "PP04C", "PP04C99", "PP04B_COD", "IPCF", "ITF", "DECCFR", "V2_M",
-            "PONDERA"]
+            "PONDERA", "P21", "PP3E_TOT"]
+
+# Umbral de ingreso de la ocupacion principal (P21) por encima del cual Garganta y Gasparini clasifican a un
+# cuentapropista como formal: mayor P21 de los cuentapropistas que su base clasifica como informales
+# (deducido emparejando su base con la EPH; ver 00_replica_exacta_autores.py). Solo 2005-2011.
+UMBRAL_CP = {(2005, 1): 580, (2005, 2): 600, (2006, 1): 600, (2006, 2): 600, (2007, 1): 600, (2007, 2): 650,
+             (2008, 1): 720, (2008, 2): 800, (2009, 1): 900, (2009, 2): 900, (2010, 1): 1000, (2010, 2): 1040,
+             (2011, 1): 1400, (2011, 2): 1450}
 _cache = {}
 
 
@@ -115,11 +122,17 @@ def cargar_eph(y, q):
     grande = df.PP04C.between(6, 12) | df.PP04C99.isin([2, 3])
     # definicion "productiva" (SEDLAC/CEDLAS): asalariado de empresa > 5 o del sector publico, o patron de empresa > 5
     df["formal_priv"] = (df.formal.astype(bool) & (df.PP04A == 2)).astype(int)     # registrado en el sector privado
+    # definicion de Garganta y Gasparini: asalariado con descuento jubilatorio o cuentapropista con P21 > umbral
+    u = UMBRAL_CP.get((y, q), np.nan)
+    df["formal_gg"] = (ocup & (((df.CAT_OCUP == 3) & (df.PP07H == 1))
+                               | ((df.CAT_OCUP == 2) & (df.P21 > u))))
+    df["formal_gg"] = df.formal_gg.astype(float) if u == u else np.nan
     df["formal_prod"] = (ocup & (((df.CAT_OCUP == 3) & (grande | (df.PP04A == 1)))
                                  | ((df.CAT_OCUP == 1) & grande))).astype(int)
     g = df.groupby("hid")
     df["hh_formal"] = g.formal.transform("max")
     df["hh_formal_prod"] = g.formal_prod.transform("max")
+    df["hh_formal_gg"] = g.formal_gg.transform("max")
     df["n_kids"] = g.CH06.transform(lambda s: (s < 18).sum())
     df["hh_size"] = g.COMPONENTE.transform("count")
     df["hh_pension"] = g.V2_M.transform(lambda s: (s.fillna(0) > 0).max()).astype(int)

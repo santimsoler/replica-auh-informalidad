@@ -34,6 +34,8 @@ Especificación del do-file: probit con ponderadores semestrales (`pondera`), er
 
 Tres cuartas partes del efecto y del salto del grupo sin hijos corresponden a cuentapropistas que pasan a ganar más que el umbral. El efecto sobre el registro como asalariado es de unos −2 pp, similar al que da la réplica con las bases del INDEC y ponderadores (−2,2 a −2,9 pp).
 
+**La regla, aplicada a las bases del INDEC** (`src/00b_regla_autores_eph_indec.py`). El umbral se probó contra otras formas posibles: el ingreso horario separa mucho peor (77% a 80% de aciertos) y el ingreso total individual también (90% a 96%); el umbral no es un percentil fijo (pasa de dejar debajo al 51% de los ocupados en 2005 al 26% en 2011) ni una proporción fija del salario mínimo. Aplicando a las bases del INDEC la definición de los autores (asalariado con descuento jubilatorio o cuentapropista por encima del umbral), con su muestra, el esquema semestral y `PONDERA`, la diferencia en diferencias es −0,048 (Post = +0,060); con la definición legal, −0,026. La regla de los cuentapropistas explica la mayor parte de la brecha con el paper; el resto corresponde a las bases armonizadas del CEDLAS (ingreso per cápita, percentiles y ponderadores semestrales).
+
 Las secciones 1 a 6 documentan el intento anterior de replicar con los microdatos del INDEC, antes de contar con la base de los autores.
 
 ## 1. Construcción de la muestra
