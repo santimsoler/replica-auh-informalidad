@@ -20,9 +20,9 @@ import os
 import numpy as np
 import pandas as pd
 from scipy import stats
-from comun import RES, cargar_eph, titulares_auh, poblacion, mco_fe, demean, _cr1, guardar, PROVS
+from comun import RES, SUFIJO, cargar_eph, titulares_auh, poblacion, mco_fe, demean, _cr1, guardar, PROVS
 
-D = pd.read_csv(os.path.join(RES, "09_pnc_bajos_ingresos__datos_provincia_anio.csv"))
+D = pd.read_csv(os.path.join(RES, "09_pnc_bajos_ingresos%s__datos_provincia_anio.csv" % SUFIJO))
 
 # ---------------------------------------------------------------- AUH potencial en 2008 (EPH)
 pot = []

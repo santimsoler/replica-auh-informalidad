@@ -94,6 +94,14 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 El detalle está en la [nota técnica](docs/nota_tecnica_replica_2009.md).
 
+## Ejercicio: todo con la definición de formalidad de los autores
+
+Con `FORMALIDAD=gg`, todos los scripts usan la definición de Garganta y Gasparini (asalariado con descuento jubilatorio o cuentapropista con ingreso de la ocupación principal por encima del umbral; los patrones quedan fuera de la muestra) y guardan los resultados con el sufijo `_def_gg`. Fuera de 2005-2011 el umbral se aproxima por su posición en la distribución: el ingreso que deja por debajo al 25,5% de los ocupados, su promedio en 2010-2011 (150.000 pesos en 2024T1, 380.000 en 2025T1).
+
+- **Duplicación 2024:** sin efecto. Diferencia en diferencias −0,5 pp (p = 0,78) sin ponderar y +1,8 (p = 0,52) con `PONDERA`; versión ampliada −0,7 (p = 0,63). El panel 2025-26 da −4,9 pp (p = 0,07), sin que el resto del período posterior acompañe. La triple diferencia por provincia y la informalidad provincial tampoco muestran efecto.
+- **PNC en la población de bajos ingresos:** en el panel con todos los años el efecto se debilita (−0,11 pp por PNC cada 100 habitantes, p = 0,44), pero en la expansión 2004-2015 se vuelve significativo (−0,37, p *wild* = 0,02; diferencia larga −0,53, p = 0,06) y las ventanas de crecimiento son más negativas (entre −0,29 y −0,70; p entre 0,04 y 0,13, salvo con efectos fijos de provincia). En el 5 contra 5 la brecha de la expansión se mantiene (−1,6 pp, p = 0,18) pero se achica en la meseta (−0,5). PNC + AUH: sin efecto conjunto (p = 0,54).
+- **Pensionados:** con esta definición, los pensionados de las provincias con más PNC trabajan menos en negro (−5,3 pp, p = 0,03) que los del control.
+
 ## Diseño
 
 | Análisis | Datos | Especificación |

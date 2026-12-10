@@ -22,10 +22,10 @@ import os
 import numpy as np
 import pandas as pd
 from scipy import stats
-from comun import RES, mco_fe, guardar, REGION_PROV
+from comun import RES, SUFIJO, mco_fe, guardar, REGION_PROV
 
 rng = np.random.default_rng(2026)
-D = pd.read_csv(os.path.join(RES, "09_pnc_bajos_ingresos__datos_provincia_anio.csv"))
+D = pd.read_csv(os.path.join(RES, "09_pnc_bajos_ingresos%s__datos_provincia_anio.csv" % SUFIJO))
 W = D.set_index(["prov", "anio"])
 ANIOS = sorted(D.anio.unique())
 

@@ -72,6 +72,11 @@ COLS_EPH = ["CODUSU", "NRO_HOGAR", "COMPONENTE", "REGION", "AGLOMERADO", "CH03",
 UMBRAL_CP = {(2005, 1): 580, (2005, 2): 600, (2006, 1): 600, (2006, 2): 600, (2007, 1): 600, (2007, 2): 650,
              (2008, 1): 720, (2008, 2): 800, (2009, 1): 900, (2009, 2): 900, (2010, 1): 1000, (2010, 2): 1040,
              (2011, 1): 1400, (2011, 2): 1450}
+PCTL_UMBRAL_CP = 0.255
+# Definicion de formalidad que usan todos los scripts: "legal" (por defecto) o "gg" (la de Garganta y
+# Gasparini). Se elige con la variable de entorno FORMALIDAD=gg; los resultados se guardan con sufijo _def_gg.
+DEFINICION = os.environ.get("FORMALIDAD", "legal")
+SUFIJO = "" if DEFINICION == "legal" else "_def_" + DEFINICION
 _cache = {}
 
 
@@ -123,10 +128,19 @@ def cargar_eph(y, q):
     # definicion "productiva" (SEDLAC/CEDLAS): asalariado de empresa > 5 o del sector publico, o patron de empresa > 5
     df["formal_priv"] = (df.formal.astype(bool) & (df.PP04A == 2)).astype(int)     # registrado en el sector privado
     # definicion de Garganta y Gasparini: asalariado con descuento jubilatorio o cuentapropista con P21 > umbral
+    # Fuera de 2005-2011 el umbral se aproxima por su posicion en la distribucion: en 2010-2011 dejaba por
+    # debajo, en promedio, al 25,5% de los ocupados con ingreso (P21 > 0, ponderado con PONDERA).
     u = UMBRAL_CP.get((y, q), np.nan)
+    if u != u:
+        o = df[ocup & (df.P21 > 0)].sort_values("P21")
+        cw = o.PONDERA.cumsum() / o.PONDERA.sum()
+        u = float(o.P21.values[np.searchsorted(cw.values, PCTL_UMBRAL_CP)])
+    df["umbral_cp"] = u
     df["formal_gg"] = (ocup & (((df.CAT_OCUP == 3) & (df.PP07H == 1))
-                               | ((df.CAT_OCUP == 2) & (df.P21 > u))))
-    df["formal_gg"] = df.formal_gg.astype(float) if u == u else np.nan
+                               | ((df.CAT_OCUP == 2) & (df.P21 > u)))).astype(int)
+    if DEFINICION == "gg":                      # todos los scripts pasan a usar la definicion de los autores
+        df["formal_legal"] = df.formal
+        df["formal"] = df.formal_gg
     df["formal_prod"] = (ocup & (((df.CAT_OCUP == 3) & (grande | (df.PP04A == 1)))
                                  | ((df.CAT_OCUP == 1) & grande))).astype(int)
     g = df.groupby("hid")
@@ -149,6 +163,8 @@ def panel_eph(y, q, informal="formal", resultado="formal", decil_max=3):
     La persona se empareja por hogar y componente y se exige mismo sexo y edad coherente."""
     a = cargar_eph(y, q)
     b = cargar_eph(y + 1, q)
+    if DEFINICION == "gg":                      # los autores excluyen a los patrones
+        a = a[a.CAT_OCUP != 1]
     a = a[a.CH06.between(18, 70) & a.ESTADO.isin([1, 2]) & (a[informal] == 0) & (a["hh_" + informal] == 0)
           & a.DECCFR.between(1, decil_max) & a.NIVEL_ED.isin([1, 2, 3, 4, 7])]
     cols_b = list(dict.fromkeys(["pid", "CH04", "CH06", "ESTADO", "CAT_OCUP", "formal", "formal_prod", resultado]))
@@ -537,6 +553,8 @@ def vab_cepal():
 
 def guardar(tablas, nombre):
     """Guarda un dict {hoja: DataFrame} como Excel y cada hoja como CSV en results/."""
+    if DEFINICION != "legal":
+        nombre = nombre + "_def_" + DEFINICION
     with pd.ExcelWriter(os.path.join(RES, nombre + ".xlsx")) as xw:
         for hoja, t in tablas.items():
             t.to_excel(xw, sheet_name=hoja[:31], index=False)

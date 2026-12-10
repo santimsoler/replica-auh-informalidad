@@ -1,0 +1,25 @@
+ponderacion,exposicion,resultado,coef,ee_cluster_prov,p_cluster,p_wild,N,provincias
+sin ponderar,z_cobertura,"privado, 2017-2025 (misma muestra, sin control)",-0.018019088588200657,0.01394777734283536,0.20922410069314454,0.2724,768,24
+sin ponderar,z_cobertura,"privado, controlando log empleo publico provincial",-0.01872029047811495,0.013080052806985919,0.16581873836459038,0.2325,768,24
+sin ponderar,z_cobertura,privado + publico provincial,-0.013818362917828564,0.00804313114478984,0.09922618521334806,0.1048,768,24
+sin ponderar,z_cobertura,"publico provincial (anual, desde 2024)",-0.01739159669908414,0.011934380753275043,0.15856115869972742,0.2191,192,24
+sin ponderar,z_previa,"privado, 2017-2025 (misma muestra, sin control)",-0.003977092187843212,0.012830387852728678,0.7593715914490495,0.7463,768,24
+sin ponderar,z_previa,"privado, controlando log empleo publico provincial",-0.004413547536893426,0.01269431268091942,0.7312428710087606,0.7325,768,24
+sin ponderar,z_previa,privado + publico provincial,-0.009242329693046147,0.008951149685682636,0.3125596630232496,0.3411,768,24
+sin ponderar,z_previa,"publico provincial (anual, desde 2024)",-0.022281030167618822,0.012647835641482101,0.09141789615800275,0.1903,192,24
+sin ponderar,z_pobreza,"privado, 2017-2025 (misma muestra, sin control)",-0.00664816392374557,0.01204841716474913,0.5864159686864131,0.5886,768,24
+sin ponderar,z_pobreza,"privado, controlando log empleo publico provincial",-0.007008186596103139,0.011259178154788238,0.5397737793269504,0.5365,768,24
+sin ponderar,z_pobreza,privado + publico provincial,-0.0074810538442612925,0.008559719541532833,0.39116180466761247,0.389,768,24
+sin ponderar,z_pobreza,"publico provincial (anual, desde 2024)",-0.016883487800810643,0.011760227504914938,0.164565408175826,0.1429,192,24
+ponderado por poblacion,z_cobertura,"privado, 2017-2025 (misma muestra, sin control)",-0.016520455969707967,0.009517854294149194,0.09599133778531128,0.1077,768,24
+ponderado por poblacion,z_cobertura,"privado, controlando log empleo publico provincial",-0.016485199771740858,0.009213093928265553,0.08674113853287811,0.0971,768,24
+ponderado por poblacion,z_cobertura,privado + publico provincial,-0.009311137441447393,0.0064538836596683795,0.16258111186225463,0.1875,768,24
+ponderado por poblacion,z_cobertura,"publico provincial (anual, desde 2024)",-0.007597899984009266,0.007957779668353232,0.34961888083422604,0.3789,192,24
+ponderado por poblacion,z_previa,"privado, 2017-2025 (misma muestra, sin control)",-0.006782144481854666,0.010852707463098191,0.5381703904317494,0.5653,768,24
+ponderado por poblacion,z_previa,"privado, controlando log empleo publico provincial",-0.006632349498654166,0.010027872180469693,0.5149329802773931,0.5228,768,24
+ponderado por poblacion,z_previa,privado + publico provincial,-0.007786464469958218,0.008575366929006406,0.37329251912481404,0.4025,768,24
+ponderado por poblacion,z_previa,"publico provincial (anual, desde 2024)",-0.01834578276853492,0.007000945462278516,0.01529172350837259,0.0353,192,24
+ponderado por poblacion,z_pobreza,"privado, 2017-2025 (misma muestra, sin control)",-0.005146015549566474,0.0075336148356733275,0.5013835249240772,0.4782,768,24
+ponderado por poblacion,z_pobreza,"privado, controlando log empleo publico provincial",-0.005042101224042032,0.007047396226317386,0.4815279709591943,0.4444,768,24
+ponderado por poblacion,z_pobreza,privado + publico provincial,-0.003569621754249067,0.0058003150430738165,0.5443204057941574,0.5466,768,24
+ponderado por poblacion,z_pobreza,"publico provincial (anual, desde 2024)",-0.010698364937266362,0.0043638309432334045,0.022237752527496428,0.0681,192,24
