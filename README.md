@@ -83,15 +83,16 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 ## Estado de la réplica de 2009
 
-**La muestra se reproduce, el resultado no.** Con los datos de 2005-2011:
-- el N (17.044 contra 16.635) y las características de tratados y controles quedan muy cerca de las del paper;
-- el efecto de la AUH de 2009 no aparece: el efecto marginal del probit da +0,5 pp (p = 0,69), contra −7,7 pp en el paper.
+**Réplica exacta con la base de los autores.** Santiago Garganta compartió la base de análisis y el do-file enviados al *Journal of Development Economics* (base también publicada en Mendeley Data, doi 10.17632/g393dywzgw.1). Con ellos, [`src/00_replica_exacta_autores.py`](src/00_replica_exacta_autores.py) reproduce el Cuadro 3: −0,0765 (N = 16.635), −0,0693 (paper −0,0695) y −0,0833 (paper −0,0821, N = 13.777).
 
-La diferencia está en el grupo de control. En el paper, la tasa de formalización de los informales sin hijos sube unos 11 puntos después de 2009. En los microdatos públicos se mantiene entre 5,6% y 8,4%, y con ninguna de las definiciones de formalidad probadas aparece un salto posterior a 2009 (el cambio va de −0,8 a +1,8 pp).
+**Por qué no se reproducía con las bases del INDEC.** Emparejando a cada persona de la base de los autores con la EPH (98% encontradas):
 
-![Réplica 2009](results/figuras/fig2_replica_2009_coeficientes.png)
+- **Definición de formalidad.** Los asalariados son formales si tienen descuento jubilatorio (`PP07H` = 1), igual que en la réplica (salvo los que aportan por sí mismos, `PP07I`, que los autores cuentan como informales). La diferencia está en los **cuentapropistas**: los autores clasifican como formales a los que ganan más que un umbral en la ocupación principal (`P21`), que sube de unos 580 pesos en 2005 a 1.450 en 2011 (separa formales de informales en 96% a 99% de los casos). La réplica los trataba a todos como informales, porque la EPH no les pregunta si aportan.
+- **Muestra y ponderadores.** Bases semestrales armonizadas del CEDLAS, con ponderadores semestrales; pobres = percentiles 1 a 30 del ingreso per cápita familiar; sin personas con discapacidad ni con educación superior; se incluyen los trabajadores sin salario y se excluyen los patrones.
 
-El detalle de lo probado y las preguntas pendientes para los autores está en la [nota técnica](docs/nota_tecnica_replica_2009.md). **Hasta resolver esa diferencia, los resultados de 2024 deben leerse como una estimación con el diseño de Garganta y Gasparini, no como una réplica validada.**
+**Qué explica el efecto.** De los −8,0 pp del efecto (MCO ponderado), **−2,0 pp** (ee 1,0; p = 0,05) corresponden a pasar a un empleo asalariado registrado y **−5,9 pp** (ee 2,6; p = 0,03) a pasar a ser cuentapropista con ingresos por encima del umbral. El salto del grupo sin hijos después de 2009 (+9,6 pp) viene sobre todo de los cuentapropistas (+7,7 pp). Con la definición de registro (descuento jubilatorio), el efecto es de unos −2 pp, cerca de lo que da la réplica con las bases del INDEC y ponderadores (−2,2 a −2,9 pp).
+
+El detalle está en la [nota técnica](docs/nota_tecnica_replica_2009.md).
 
 ## Diseño
 

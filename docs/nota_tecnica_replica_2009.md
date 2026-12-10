@@ -6,6 +6,36 @@ Esta nota documenta el intento de reproducir los resultados de
 
 con los microdatos públicos de la EPH continua. Los valores de referencia del paper se toman del Documento de Trabajo N° 133 (Cuadros 1, 2 y 4 y Figura 1); el documento reporta efectos marginales de un probit, y la réplica reporta MCO y el efecto marginal del probit. Código: [`src/01_replica_gg_2009.py`](../src/01_replica_gg_2009.py) y [`src/02_diagnostico_definiciones_2009.py`](../src/02_diagnostico_definiciones_2009.py).
 
+## 0. Réplica exacta con la base de los autores (diciembre de 2026)
+
+Santiago Garganta compartió la base de análisis (`AUH_2005_2011.dta`) y el do-file que enviaron al *Journal of Development Economics*. Con ellos el Cuadro 3 se reproduce:
+
+| Especificación | Réplica | Paper | N |
+|---|---|---|---|
+| (1) sin controles | −0,0765 (ee 0,018) | −0,0765 | 16.635 |
+| (2) con controles | −0,0693 (ee 0,017) | −0,0695 | 16.635 |
+| (3) con sector e interacciones por panel | −0,0833 (ee 0,019) | −0,0821 | 13.777 |
+
+Especificación del do-file: probit con ponderadores semestrales (`pondera`), errores agrupados por panel × región (36 grupos) y efecto marginal de `dprobit`. Resultado: pasar a "formal" (`cond_a2` = 2) partiendo de desocupado, informal o trabajador sin salario (`cond_a1` = 1, 3 o 4) en un hogar sin miembros formales. Muestra: 18-70 años, sin discapacidad, sin educación superior, percentiles 1 a 30 del ingreso per cápita familiar (`pipcf` ≤ 30).
+
+**Diferencias con la réplica sobre las bases del INDEC.** Se emparejó a cada persona de la base de los autores con la EPH del INDEC (código de vivienda, hogar, edad y sexo; 98,1% encontradas):
+
+- Asalariados: formal = con descuento jubilatorio (`PP07H` = 1), sin excepciones. Los que aportan por sí mismos (`PP07I` = 1) son informales para los autores y formales en la réplica.
+- **Cuentapropistas: los autores clasifican como formales a los que ganan por encima de un umbral en la ocupación principal (`P21`).** El umbral que mejor separa sube de 580 pesos (2005) a 900 (2009), 1.040 (2010) y 1.450 (2011), con 96% a 99% de aciertos. En la réplica todos los cuentapropistas eran informales. Queda por confirmar con los autores cómo se define el umbral.
+- Ponderadores semestrales del CEDLAS (entre 0,25 y 0,65 veces el `PONDERA` trimestral del INDEC).
+
+**Descomposición del efecto** (MCO ponderado con errores agrupados por panel × región; 15.116 personas de la muestra emparejadas entre los dos años):
+
+| Resultado en *t+1* | Post (grupo sin hijos) | Diferencia en diferencias |
+|---|---|---|
+| Formal según los autores (total) | +0,096 | −0,080 (ee 0,030) |
+| Asalariado registrado | +0,020 | −0,020 (ee 0,010; p = 0,05) |
+| Cuentapropista por encima del umbral | +0,077 | −0,059 (ee 0,026; p = 0,03) |
+
+Tres cuartas partes del efecto y del salto del grupo sin hijos corresponden a cuentapropistas que pasan a ganar más que el umbral. El efecto sobre el registro como asalariado es de unos −2 pp, similar al que da la réplica con las bases del INDEC y ponderadores (−2,2 a −2,9 pp).
+
+Las secciones 1 a 6 documentan el intento anterior de replicar con los microdatos del INDEC, antes de contar con la base de los autores.
+
 ## 1. Construcción de la muestra
 
 Siguiendo la sección 4 del documento de trabajo:
