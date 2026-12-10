@@ -22,3 +22,5 @@ data/poblacion/           c1_proyecciones_prov_2010_2040.xls (INDEC)
 Las versiones usadas en `results/`: EPH hasta 2026T2, OEDE hasta 2026T1, BESS por jurisdicción con titulares de AUH a mayo de 2026, Presupuesto Abierto 2026 con datos al 29/11/2026.
 
 EPH 2014T1, 2015T1-T2 y 2016T2-T4: no están en el sitio del INDEC; se tomaron de las copias del paquete `eph` de R (github.com/holatam/data, archivos `.RDS`) y se guardaron en `data/eph/` con el formato de las bases usuarias (`EPH_usu_{q}_Trim_{y}_txt.zip`). La conversión usa `descargas/rds_lector.py`.
+
+Canasta básica (data/canasta/): CBT y CBA del adulto equivalente GBA, mensual desde abril de 2016 (datos.gob.ar 150.1) y desde 2000 hasta diciembre de 2006 (datos.gob.ar 59.4); CBT por regiones desde 2016. Monto mensual de la AUH desde noviembre de 2009: data/auh/monto_auh_mensual.csv (datos.gob.ar 165.1).

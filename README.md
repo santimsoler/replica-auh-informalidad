@@ -94,6 +94,15 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 El detalle está en la [nota técnica](docs/nota_tecnica_replica_2009.md).
 
+## Dosis real de la AUH (AUH / canasta básica total)
+
+[`src/13_auh_dosis_canasta.py`](src/13_auh_dosis_canasta.py) usa la variación en el tiempo del valor real de la AUH: el monto por hijo pasó de 0,25 canastas básicas totales del adulto equivalente en 2016-2017 a 0,14 a fines de 2023 y a 0,29 en 2025. Con 22 paneles trimestrales 2016-2026 (sin los de la pandemia):
+
+- **Interacción con hijos × dosis, con efectos fijos de panel:** cerca de cero con la definición legal (−0,1 pp por cada 0,1 canasta, p = 0,93) y −1,7 pp con la de los autores (p = 0,28); con `PONDERA`, positiva y no significativa.
+- **Serie de brechas por panel:** la correlación entre la brecha (con hijos − sin hijos) y la dosis es −0,28 (legal) y −0,33 (autores); la pendiente, −2,3 y −3,7 pp por cada 0,1 canasta (p = 0,13 y 0,14). El promedio móvil de 4 paneles se vuelve negativo recién después de la duplicación (de 2024T3 en adelante: hasta −2,9 pp con la definición legal y −4,2 con la de los autores), pero en 2016-2017, con una dosis parecida, la brecha era positiva.
+
+**¿El umbral de los autores sigue a la canasta básica?** No a la oficial. En 2005-2006 el umbral queda en 580-600 pesos mientras la canasta básica total del adulto equivalente sube de 250 a 291 pesos (cociente de 2,3 a 2,1), y entre 2006 y 2011 el umbral se multiplica por 2,4 mientras la canasta alimentaria oficial lo hace por 1,6.
+
 ## Ejercicio: todo con la definición de formalidad de los autores
 
 Con `FORMALIDAD=gg`, todos los scripts usan la definición de Garganta y Gasparini (asalariado con descuento jubilatorio o cuentapropista con ingreso de la ocupación principal por encima del umbral; los patrones quedan fuera de la muestra) y guardan los resultados con el sufijo `_def_gg`. Fuera de 2005-2011 el umbral se aproxima por su posición en la distribución: el ingreso que deja por debajo al 25,5% de los ocupados, su promedio en 2010-2011 (150.000 pesos en 2024T1, 380.000 en 2025T1).
@@ -163,6 +172,7 @@ src/09_pnc_bajos_ingresos.py          PNC y empleo formal de la poblacion de baj
 src/10_pnc_grupos.py                  5 provincias con mas PNC vs. 5 con menos: event study y mecanismo
 src/11_pnc_crecimiento_ventana.py     crecimiento de PNC y de empleo formal de los pobres, ventanas moviles
 src/12_pnc_auh_conjunto.py            efecto conjunto de PNC y AUH sobre el empleo formal de los pobres
+src/13_auh_dosis_canasta.py           dosis real de la AUH (AUH / canasta basica total) y formalizacion
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
