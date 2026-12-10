@@ -143,6 +143,7 @@ Para una corrida rápida de prueba: `N_BOOT=99 python src/correr_todo.py`.
 ```
 descargas/descargar_datos.py          descarga de todas las fuentes
 src/comun.py                          lectura de datos, armado de paneles EPH y estimadores
+src/00_replica_exacta_autores.py      replica exacta con la base y el do-file de los autores
 src/01_replica_gg_2009.py             réplica de Garganta y Gasparini + controles por PNC
 src/02_diagnostico_definiciones_2009.py   definiciones legal y productiva de formalidad
 src/03_did_2024.py                    duplicación 2024: estricta, ampliada, robusteces, heterogeneidad, dosis
