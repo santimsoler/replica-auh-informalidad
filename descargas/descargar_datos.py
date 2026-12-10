@@ -153,4 +153,14 @@ bajar("https://www.argentina.gob.ar/sites/default/files/serie_ron_2003_2025.csv"
 
 # 6) Poblacion ------------------------------------------------------------------------------------------
 bajar("https://www.indec.gob.ar/ftp/cuadros/poblacion/c1_proyecciones_prov_2010_2040.xls", "poblacion")
+# 7) Monto mensual de la AUH y canasta basica total (datos.gob.ar) --------------------------------------
+INFRA = "https://infra.datos.gob.ar/catalog/sspm/dataset/"
+bajar(INFRA + "165/distribution/165.1/download/asignacion-universal-por-hijo-pesos-corrientes.csv", "auh",
+      "monto_auh_mensual.csv")
+bajar(INFRA + "150/distribution/150.1/download/valores-canasta-basica-alimentos-canasta-basica-total-mensual-2016.csv",
+      "canasta", "sspm-valores-canasta-basica-alimentos-ca__valores-canasta-basica-alimentos-canasta-basica-total-"
+      "mensual-2016.csv")
+bajar(INFRA + "59/distribution/59.4/download/canasta-basica-alimentaria-gba-valores-mensuales-pesos-corrientes-"
+      "desde-2000.csv", "canasta")
+
 print("\nListo. Archivos en data/")
