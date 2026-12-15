@@ -9,6 +9,9 @@ Salida: data/censo/censo{2010,2022}_dpto_aglo.csv con conteos por departamento x
   cp18_64 (cuenta propia), cp_aporta (cuenta propia que aporta). n = registros sin expandir.
   Mecanismo (18-59): pnc_ocup y pnc_formal (quienes cobran solo PNC: ocupados y ocupados registrados);
   nopen18_59, nopen_ocup, nopen_formal (quienes no cobran jubilacion ni pension).
+  Aproximacion a la PNC por invalidez: pnc_inv18_59 (cobran solo PNC, sin las mujeres con 7 o mas hijos nacidos
+  vivos, que pueden cobrar la pension a madres de 7 hijos; 2010 p37, 2022 p35), pnc_m7_18_59, pnc_inv_ocup,
+  pnc_inv_formal.
 El archivo de 2010 es el del cuestionario ampliado (CPV2010A): muestra en las localidades de 50.000 habitantes
 o mas y todas las viviendas en las menores; se expande con el factor del hogar (exph). 2022 es el censo completo.
 2001 (solo empleo registrado, para el placebo): p3 edad, cp7 categoria (1-2 obrero o empleado, 4 cuenta
@@ -82,9 +85,9 @@ def procesar(anio):
     if anio == 2001:
         cols = ["hogar_ref_id", "p3", "cp7", "cp9"]
     elif anio == 2010:
-        cols = ["hogar_ref_id", "p03", "p16", "p32", "p34", "p35"]
+        cols = ["hogar_ref_id", "p02", "p03", "p16", "p32", "p34", "p35", "p37"]
     else:
-        cols = ["hogar_ref_id", "edad", "p21", "condact", "p30", "descapor"]
+        cols = ["hogar_ref_id", "p02", "edad", "p21", "condact", "p30", "descapor", "p35"]
     acc = []
     n = 0
     for ch in pd.read_csv(z.open("persona.csv"), sep=sep, usecols=cols, chunksize=3_000_000, dtype=str):
@@ -107,6 +110,8 @@ def procesar(anio):
             cp = (ch.p32 == 3).to_numpy()
             desc = (ch.p34 == 1).to_numpy()
             aporta = (ch.p35 == 1).to_numpy()
+            # mujeres (p02 = 2) con 7 hijos nacidos vivos o mas (p37): posibles "madres de 7 hijos"
+            m7 = ((ch.p02 == 2) & (ch.p37 >= 7) & (ch.p37 < 100)).to_numpy()
         else:
             edad = ch.edad.to_numpy()
             pen = ch.p21.isin([1, 2, 3, 4]).to_numpy()
@@ -116,6 +121,10 @@ def procesar(anio):
             cp = (ch.p30 == 3).to_numpy()
             desc = (ch.descapor == 1).to_numpy()
             aporta = (ch.descapor == 2).to_numpy()
+            # 2022: mujer = p02 1; hijos nacidos vivos = p35
+            m7 = ((ch.p02 == 1) & (ch.p35 >= 7) & (ch.p35 < 100)).to_numpy()
+        if anio == 2001:
+            m7 = np.zeros(len(ch), dtype=bool)
         a1859 = (edad >= 18) & (edad <= 59)
         a1864 = (edad >= 18) & (edad <= 64)
         o = ocup & a1864
@@ -128,7 +137,11 @@ def procesar(anio):
                           # mecanismo: situacion laboral de quienes cobran solo PNC y de quienes no cobran nada
                           "pnc_ocup": wgt * (a1859 & pnc & ocup), "pnc_formal": wgt * (a1859 & pnc & ocup & (desc | aporta)),
                           "nopen18_59": wgt * (a1859 & ~pen), "nopen_ocup": wgt * (a1859 & ~pen & ocup),
-                          "nopen_formal": wgt * (a1859 & ~pen & ocup & (desc | aporta))})
+                          "nopen_formal": wgt * (a1859 & ~pen & ocup & (desc | aporta)),
+                          # aproximacion a la PNC por invalidez: sin las mujeres con 7 hijos o mas (madres de 7 hijos)
+                          "pnc_inv18_59": wgt * (a1859 & pnc & ~m7), "pnc_m7_18_59": wgt * (a1859 & pnc & m7),
+                          "pnc_inv_ocup": wgt * (a1859 & pnc & ~m7 & ocup),
+                          "pnc_inv_formal": wgt * (a1859 & pnc & ~m7 & ocup & (desc | aporta))})
         acc.append(D.groupby(["dpto", "aglo", "urp"]).sum())
         n += len(ch)
         print(anio, "personas procesadas:", n, flush=True)

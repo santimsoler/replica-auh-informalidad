@@ -47,10 +47,13 @@ for anio in (2010, 2022):
         MEC.append([anio, nom, 100 * t.pnc18_59 / t.pob18_59,
                     100 * t.pnc_ocup / t.pnc18_59, 100 * t.pnc_formal / t.pnc_ocup,
                     100 * t.nopen_ocup / t.nopen18_59, 100 * t.nopen_formal / t.nopen_ocup,
-                    100 * (t.pnc_ocup - t.pnc_formal) / (t.ocup18_64 - t.formal18_64)])
+                    100 * (t.pnc_ocup - t.pnc_formal) / (t.ocup18_64 - t.formal18_64),
+                    100 * t.pnc_m7_18_59 / t.pnc18_59, 100 * t.pnc_inv_ocup / t.pnc_inv18_59,
+                    100 * t.pnc_inv_formal / t.pnc_inv_ocup])
 MEC = pd.DataFrame(MEC, columns=["censo", "grupo", "cobra_solo_PNC_%", "PNC_ocupados_%", "PNC_ocupados_registrados_%",
                                  "sin_pension_ocupados_%", "sin_pension_ocupados_registrados_%",
-                                 "pensionados_entre_ocupados_en_negro_%"])
+                                 "pensionados_entre_ocupados_en_negro_%", "madres_7_hijos_entre_PNC_%",
+                                 "PNC_sin_madres7_ocupados_%", "PNC_sin_madres7_ocupados_registrados_%"])
 print("1. Situacion laboral de quienes cobran solo PNC (18-59) frente a quienes no cobran nada\n",
       MEC.round(1).to_string(index=False))
 
