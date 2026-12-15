@@ -80,7 +80,8 @@ PCTL_UMBRAL_CP = 0.255
 # Gasparini). Se elige con la variable de entorno FORMALIDAD=gg; los resultados se guardan con sufijo _def_gg.
 DEFINICION = os.environ.get("FORMALIDAD", "legal")
 SUFIJO = "" if DEFINICION == "legal" else "_def_" + DEFINICION + (
-    "_pp07i" if DEFINICION == "calib" and os.environ.get("CALIB_PP07I", "0") == "1" else "")
+    "_pp07i" if DEFINICION == "calib" and os.environ.get("CALIB_PP07I", "0") == "1" else "") + (
+    "_rama" if DEFINICION == "calib" and os.environ.get("CALIB_RAMA", "0") == "1" else "")
 _cache = {}
 
 
@@ -171,6 +172,16 @@ def poblacion_extendida(desde=2003):
 _MONO = {}
 
 
+def percentil_ponderado(x, w):
+    """Percentil (0-1) de cada valor de x en su distribucion ponderada por w (punto medio del escalon)."""
+    o = np.argsort(x, kind="stable")
+    cw = np.cumsum(w[o])
+    tot = cw[-1]
+    p = np.empty(len(x))
+    p[o] = (cw - w[o] / 2) / tot
+    return p
+
+
 def _formal_calibrada(df, y, q):
     """Formalidad calibrada con la cantidad de monotributistas de cada provincia (ver cargar_eph).
     Monotributistas del trimestre: interpolacion lineal entre diciembre de y-1 y diciembre de y (mes central
@@ -181,7 +192,10 @@ def _formal_calibrada(df, y, q):
     Asalariados formales: con descuento jubilatorio (PP07H = 1), privados o publicos de cualquier caja.
     CABA y Buenos Aires se calibran juntas (domicilio fiscal en CABA de residentes del conurbano).
     Variante CALIB_PP07I=1: los asalariados que aportan por si mismos (PP07I = 1, facturan) cuentan como
-    formales y se descuentan del cupo de monotributistas."""
+    formales y se descuentan del cupo de monotributistas.
+    Variante CALIB_RAMA=1: el cupo provincial se llena por orden de la propension a estar inscripto estimada en
+    2024-2026 con PP05I (logit por rama sobre el percentil de P21 dentro de la provincia y el trimestre;
+    data/calib_rama/coeficientes.csv, script 29) en lugar de por P21 solo."""
     if not _MONO:
         M = monotributistas_provincia().set_index(["prov", "anio"]).monotributistas
         _MONO["m"], _MONO["pob"] = M, poblacion_extendida()
@@ -220,7 +234,17 @@ def _formal_calibrada(df, y, q):
         if not val.any() or s <= 0:
             continue
         idx = np.where(val)[0]
-        orden = idx[np.argsort(-p21[idx], kind="stable")]
+        if os.environ.get("CALIB_RAMA", "0") == "1":
+            if "coef" not in _MONO:
+                _MONO["coef"] = pd.read_csv(os.path.join(DATA, "calib_rama", "coeficientes.csv")).set_index("rama")
+            C = _MONO["coef"]
+            pct = percentil_ponderado(p21[idx], w[idx])
+            rr = df.rama.to_numpy()[idx]
+            rr = np.where(pd.Series(rr).isin(C.index), rr, "otros")
+            score = C.loc[rr, "a"].to_numpy() + C.loc[rr, "b"].to_numpy() * pct
+            orden = idx[np.lexsort((-p21[idx], -score))]
+        else:
+            orden = idx[np.argsort(-p21[idx], kind="stable")]
         cw = np.cumsum(w[orden]) / w[orden].sum()
         k = int(np.searchsorted(cw, s, side="right"))   # los de mayor ingreso hasta acumular la fraccion s
         formal[orden[:k]] = 1
