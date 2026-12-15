@@ -228,6 +228,34 @@ def _formal_calibrada(df, y, q):
     return formal, umbral, s_out
 
 
+RAMAS = ["agro y mineria", "industria", "construccion", "comercio", "hoteles y restaurantes",
+         "transporte", "servicios a empresas y financieros", "publico, educacion y salud",
+         "servicios personales y reparaciones", "servicio domestico", "otros"]
+
+
+def rama_comun(cod, nuevo):
+    """Rama de actividad comun a los dos clasificadores de la EPH, por division (dos primeros digitos).
+    Anterior (hasta 2011, tipo CIIU Rev. 3): 01-14 agro y mineria, 15-37 industria, 40-41 electricidad y agua,
+    45 construccion, 50-53 comercio, 55 hoteles y restaurantes, 60-64 transporte y comunicaciones, 65-74 servicios
+    a empresas y financieros, 75/80/85 publico, educacion y salud, 90-93 servicios personales, 95 servicio
+    domestico. CAES-MERCOSUR 1.0 (2012 en adelante): 01-09 agro y mineria, 10-33 industria, 35-39 electricidad,
+    agua y residuos, 40-43 construccion, 45-48 comercio, 49-53 transporte, 55-56 alojamiento y comida, 58-83
+    servicios a empresas, financieros, inmobiliarios y de comunicacion, 84-88 publico, educacion y salud, 90-96
+    servicios personales, recreativos y reparaciones, 97-98 servicio domestico."""
+    d = (pd.to_numeric(cod, errors="coerce") // 100)
+    if nuevo:
+        cortes = [(1, 9, 0), (10, 33, 1), (35, 39, 10), (40, 43, 2), (45, 48, 3), (49, 53, 5), (55, 56, 4), (58, 83, 6),
+                  (84, 88, 7), (90, 96, 8), (97, 98, 9)]
+    else:
+        cortes = [(1, 14, 0), (15, 37, 1), (40, 41, 10), (45, 45, 2), (50, 53, 3), (55, 55, 4), (60, 64, 5),
+                  (65, 74, 6), (75, 75, 7), (80, 80, 7), (85, 85, 7), (90, 93, 8), (95, 95, 9)]
+    out = pd.Series(np.nan, index=cod.index, dtype=object)
+    for a, b, k in cortes:
+        out[d.between(a, b)] = RAMAS[k]
+    out[d.notna() & out.isna()] = "otros"
+    return out
+
+
 def cargar_eph(y, q):
     """Base individual de la EPH continua con variables derivadas a nivel persona y hogar.
 
@@ -250,10 +278,18 @@ def cargar_eph(y, q):
     for tot, partes in (("V2_M", ("V2_01_M", "V2_02_M", "V2_03_M")), ("V5_M", ("V5_01_M", "V5_02_M", "V5_03_M"))):
         if tot not in df.columns and all(p_ in df.columns for p_ in partes):
             df[tot] = sum(pd.to_numeric(df[p_], errors="coerce").clip(lower=0).fillna(0) for p_ in partes)
+    # rama de actividad: hasta 2011 PP04B_COD en CAES-MERCOSUR (divisiones tipo CIIU Rev. 3); 2012-2015 en
+    # PP04B_CAES (CAES-MERCOSUR 1.0, con PP04B_COD vacia); desde 2016 PP04B_COD en CAES-MERCOSUR 1.0
+    caes_nuevo = y >= 2016
+    if "PP04B_CAES" in df.columns and ("PP04B_COD" not in df.columns
+                                       or pd.to_numeric(df["PP04B_COD"], errors="coerce").notna().sum() == 0):
+        df["PP04B_COD"] = df["PP04B_CAES"]
+        caes_nuevo = True
     df = df.reindex(columns=COLS_EPH)
     df["CODUSU"] = df["CODUSU"].astype(str).str.strip()
     for c in COLS_EPH[1:]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
+    df["rama"] = rama_comun(df.PP04B_COD, caes_nuevo)
     df["hid"] = df.CODUSU + "_" + df.NRO_HOGAR.fillna(0).astype(int).astype(str)
     df["pid"] = df.hid + "_" + df.COMPONENTE.fillna(0).astype(int).astype(str)
     ocup = df.ESTADO == 1
