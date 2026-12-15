@@ -70,6 +70,17 @@ def armar(mujer=None):
 
 
 P = armar()
+# MUESTRA_GBA: "todos" (por defecto), "sin" (sin CABA ni partidos del GBA) o "solo" (solo CABA y partidos del GBA)
+MUESTRA_GBA = os.environ.get("MUESTRA_GBA", "todos")
+_c = pd.read_csv(os.path.join(CEN, "censo2022_dpto_aglo.csv"))
+_sh = _c.assign(g=_c.aglo == 1).groupby("dpto").apply(lambda z: z.pob[z.g].sum() / z.pob.sum())
+GBA = [d for d in _sh[_sh > 0.5].index if d // 1000 == 6] + [2000]
+if MUESTRA_GBA == "sin":
+    P = P[~P.index.isin(GBA)]
+elif MUESTRA_GBA == "solo":
+    P = P[P.index.isin(GBA)]
+SUF = "" if MUESTRA_GBA == "todos" else "_gba_" + MUESTRA_GBA
+print("Muestra:", MUESTRA_GBA, "| CABA y partidos del GBA:", len(GBA))
 # caracteristicas del departamento
 A = series_auh()
 AUH14 = A.loc["2014-01-01":"2014-12-01", "auh"].mean()
@@ -175,5 +186,5 @@ J = pd.DataFrame(J, columns=["resultado", "caracteristica", "coef_pp", "p_cluste
 print("\nTodas las caracteristicas juntas (efectos de provincia)\n", J.round(3).to_string(index=False))
 
 guardar({"brecha_agregada": AG, "heterogeneidad": R, "conjunta": J, "departamentos": P.reset_index()},
-        "43b_auh_departamentos")
+        "43b_auh_departamentos" + SUF)
 print("\nListo")

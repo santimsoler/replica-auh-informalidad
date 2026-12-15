@@ -1,0 +1,16 @@
+resultado,caracteristica,coef_pp,p_cluster,N
+d2_fo,AUH / salario registrado local (+1 desvio),-0.1707025540253124,1.5730915205173128e-14,38
+d2_fo,ocupados en comercio 2010 (+1 desvio),0.06101718092167348,3.2565093791147536e-15,38
+d2_fo,informalidad 2010 (+1 desvio),-0.3117958295922691,4.284628094301937e-15,38
+d2_fo,poblacion rural (+1 desvio),0.1042387327412024,1.2506185216858544e-15,38
+d2_fo,expansion de PNC por invalidez (+1 desvio),-0.41608742819840083,8.068838016812224e-16,38
+d2_fp,AUH / salario registrado local (+1 desvio),-0.0784745130141262,1.074816585326469e-14,38
+d2_fp,ocupados en comercio 2010 (+1 desvio),0.14688042015615327,4.167136289242602e-15,38
+d2_fp,informalidad 2010 (+1 desvio),-0.4959068630467034,3.4504363063297947e-15,38
+d2_fp,poblacion rural (+1 desvio),0.4018617194315405,3.0189117284295583e-15,38
+d2_fp,expansion de PNC por invalidez (+1 desvio),-0.6163687006522096,4.6233650613715516e-15,38
+d1_fo,AUH / salario registrado local (+1 desvio),-0.6107896770908551,1.4045414264952473e-16,38
+d1_fo,ocupados en comercio 2010 (+1 desvio),0.0755071250487653,1.9192193025677318e-15,38
+d1_fo,informalidad 2010 (+1 desvio),-0.1753459806906035,2.5044972326690636e-15,38
+d1_fo,poblacion rural (+1 desvio),-0.10251853451507609,4.137131540858023e-15,38
+d1_fo,expansion de PNC por invalidez (+1 desvio),-0.11401584915436151,5.4942567165049566e-15,38
