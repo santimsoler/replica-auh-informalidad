@@ -458,6 +458,28 @@ def pnc_invalidez():
     return pd.DataFrame(filas, columns=["prov", "anio", "pnc_inv"])
 
 
+def aportantes_por_regimen():
+    """Aportantes por regimen y jurisdiccion, mayo de 2023 a 2026 (BESS por jurisdiccion, cuadro 1.1; las
+    ediciones 2023-2025 se recuperaron del sitio y del archivo de Internet). Columnas: dependientes del sector
+    publico nacional y provincial, privados (regimen general), casas particulares, autonomos, monotributo
+    (con aporte al SIPA), monotributo social y regimenes provinciales."""
+    cols = ["pub_nac", "pub_prov", "priv_general", "casas_part", "autonomos", "monotributo", "monotributo_social",
+            "reg_prov"]
+    out = []
+    for anio in (2023, 2024, 2025, 2026):
+        f = os.path.join(DATA, "bess", "boletin_provincias_activos_%d.xlsx" % anio)
+        if not os.path.exists(f):
+            continue
+        d = pd.read_excel(f, sheet_name=[h for h in pd.ExcelFile(f).sheet_names if h.startswith("1.1")][0], header=None)
+        for _, r in d.iterrows():
+            pr = norm_prov(r[1]) if isinstance(r[1], str) else None
+            if pr in PROVS:
+                out.append([pr, anio] + [pd.to_numeric(r[c], errors="coerce") for c in (3, 4, 5, 6, 7, 8, 9, 11)])
+    A = pd.DataFrame(out, columns=["prov", "anio"] + cols)
+    assert A.groupby("anio").prov.nunique().min() == 24
+    return A
+
+
 def aportantes_privados():
     """Aportantes a la ANSES en relacion de dependencia del sector privado, promedio anual (cuadro 1.4)."""
     d = pd.read_excel(os.path.join(DATA, "bess", "boletin_provincias_activos_2026.xlsx"), sheet_name="1.4", header=None)

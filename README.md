@@ -94,6 +94,10 @@ Con la población del paper (informales y desocupados pobres de la EPH, deciles 
 
 El detalle está en la [nota técnica](docs/nota_tecnica_replica_2009.md).
 
+## Efecto sustitución por provincia: dependientes + monotributistas (2023-2026)
+
+Con los aportantes por régimen y provincia del BESS (mayo de 2023, 2024, 2025 y 2026; [`src/15_sustitucion_registro_provincias.py`](src/15_sustitucion_registro_provincias.py)), el registro privado (dependientes privados + casas particulares + monotributistas) cae en proporciones parecidas en las provincias pobres y en las ricas: entre mayo de 2023 y mayo de 2026, −8,7% en Santiago del Estero, Chaco, Formosa, Misiones y Corrientes y −8,1% en Tierra del Fuego, CABA, Santa Cruz, Santa Fe y Chubut. En logaritmos la diferencia en diferencias es +0,7% (p por aleatorización = 0,85), y con exposiciones continuas (menores sin empleo registrado, PNC o titulares de AUH por habitante) va de −1,2% a +1,5% por desvío estándar (p *wild* ≥ 0,30). El monotributo por separado tampoco muestra efecto en logaritmos. Lo único que cae más en las provincias pobres es el monotributo social (−0,7 cada 100 habitantes, p = 0,01), pero por el reempadronamiento de 2025, que redujo los aportantes de 688 mil a 240 mil en todo el país.
+
 ## Tarjeta Alimentar y rediseño de la EPH
 
 **Rediseño del cuestionario.** Las bases de la EPH desde 2024T1 traen el ingreso por AUH y Asignación por Embarazo *incluida la Tarjeta Alimentar* (`V5_01_M`), otras pensiones como discapacidad, madre de 7 hijos o PUAM (`V2_03_M`) y, para los independientes, si aportaron como monotributistas, monotributistas sociales o autónomos (`PP05I`). Con eso `comun.py` define `registro` (asalariado con descuento jubilatorio o independiente que aporta como monotributista o autónomo; solo desde 2024), `monotributo_social`, `cobra_auh` y `cobra_otra_pension`. Como esas bases ya no traen `V2_M` ni `V5_M`, se reconstruyen sumando sus componentes (antes de esta corrección la pensión en el hogar figuraba en cero desde 2024; los resultados de los scripts 03 y 09 a 12 se recalcularon).
@@ -188,6 +192,7 @@ src/11_pnc_crecimiento_ventana.py     crecimiento de PNC y de empleo formal de l
 src/12_pnc_auh_conjunto.py            efecto conjunto de PNC y AUH sobre el empleo formal de los pobres
 src/13_auh_dosis_canasta.py           dosis real de la AUH (AUH / canasta basica total) y formalizacion
 src/14_tarjeta_alimentar_eph.py       ingreso por AUH + Tarjeta Alimentar en la EPH por hogar
+src/15_sustitucion_registro_provincias.py  dependientes + monotributistas por provincia, 2023-2026
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
