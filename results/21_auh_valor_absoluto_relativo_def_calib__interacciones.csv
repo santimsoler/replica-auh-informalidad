@@ -1,0 +1,13 @@
+serie,unidad,control,resultado,coef_pp,ee,p,N,paneles
+"relativo AUH+Tarjeta / SUAF, paneles 2019-2025","pp por 0,1 del cociente",sin control,y,0.1754945091798909,0.11530946067201733,0.138853701151247,7808,5
+"relativo AUH+Tarjeta / SUAF, paneles 2019-2025","pp por 0,1 del cociente",sin control,y_asal,-0.11730383339369263,0.06379561910043424,0.07621423780526891,7808,5
+"relativo AUH+Tarjeta / SUAF, paneles 2019-2025","pp por 0,1 del cociente",sin control,y_cp,0.2927983425735834,0.07624026720945148,0.0006158708674498252,7808,5
+"relativo AUH+Tarjeta / SUAF, paneles 2019-2025","pp por 0,1 del cociente",control crecimiento PBG,y,0.23010573317698474,0.24082926059520227,0.3472363614083398,7808,5
+"relativo AUH+Tarjeta / SUAF, paneles 2019-2025","pp por 0,1 del cociente",control crecimiento PBG,y_asal,-0.13508030093631654,0.1123446331616646,0.2389445082166124,7808,5
+"relativo AUH+Tarjeta / SUAF, paneles 2019-2025","pp por 0,1 del cociente",control crecimiento PBG,y_cp,0.3651860341133013,0.18491944075559225,0.057875434526769756,7808,5
+"relativo AUH+Tarjeta / SUAF, paneles 2016-2025","pp por 0,1 del cociente",sin control,y,-0.03836501252218495,0.09942837802813041,0.7013445850669984,12822,8
+"relativo AUH+Tarjeta / SUAF, paneles 2016-2025","pp por 0,1 del cociente",sin control,y_asal,-0.13646703780475677,0.05373929378771993,0.014471044827189698,12822,8
+"relativo AUH+Tarjeta / SUAF, paneles 2016-2025","pp por 0,1 del cociente",sin control,y_cp,0.09810202528257182,0.0642878926904811,0.13371676518366732,12822,8
+"relativo AUH+Tarjeta / SUAF, paneles 2016-2025","pp por 0,1 del cociente",control crecimiento PBG,y,-0.13336754491311484,0.10395258292858248,0.20579500465024692,12822,8
+"relativo AUH+Tarjeta / SUAF, paneles 2016-2025","pp por 0,1 del cociente",control crecimiento PBG,y_asal,-0.1543331738836419,0.06579240809152394,0.023259104298862437,12822,8
+"relativo AUH+Tarjeta / SUAF, paneles 2016-2025","pp por 0,1 del cociente",control crecimiento PBG,y_cp,0.02096562897052704,0.0657236311990072,0.7511423708735175,12822,8

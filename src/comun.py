@@ -431,6 +431,47 @@ def probit(df, cont, dums=(), y="y", grupo="hid", var="treat_x_post", efecto_mar
     return coef, (me, se_me, 2 * stats.t.sf(abs(me / se_me), G - 1))
 
 
+def dprobit_gg(df, xs, y, w="PONDERA", cl="clu0", var="treat_x_post"):
+    """dprobit de Stata como en Garganta y Gasparini: probit ponderado (pweights), errores agrupados (cl) y
+    efecto marginal de `var` como cambio discreto de 0 a 1 evaluado en las medias ponderadas del resto.
+    Devuelve (efecto marginal, ee, p, N)."""
+    df = df.dropna(subset=[y] + xs + [w])
+    X = np.column_stack([df[xs].values.astype(float), np.ones(len(df))])
+    yv, wv = df[y].values.astype(float), df[w].values.astype(float)
+
+    def nll(b):
+        p_ = np.clip(stats.norm.cdf(X @ b), 1e-12, 1 - 1e-12)
+        return -np.sum(wv * (yv * np.log(p_) + (1 - yv) * np.log(1 - p_)))
+
+    def gr(b):
+        xb = X @ b
+        p_ = np.clip(stats.norm.cdf(xb), 1e-12, 1 - 1e-12)
+        return -X.T @ (wv * stats.norm.pdf(xb) * (yv / p_ - (1 - yv) / (1 - p_)))
+
+    b = optimize.minimize(nll, np.zeros(X.shape[1]), jac=gr, method="BFGS",
+                          options={"gtol": 1e-9, "maxiter": 5000}).x
+    xb = X @ b
+    p_ = np.clip(stats.norm.cdf(xb), 1e-12, 1 - 1e-12)
+    f = stats.norm.pdf(xb)
+    sc = X * (wv * f * (yv / p_ - (1 - yv) / (1 - p_)))[:, None]
+    lam = f * (yv * f / p_ ** 2 + (1 - yv) * f / (1 - p_) ** 2) + xb * f * (yv / p_ - (1 - yv) / (1 - p_))
+    Hi = np.linalg.pinv((X * (wv * lam)[:, None]).T @ X)
+    g = pd.factorize(df[cl])[0]
+    Gc = g.max() + 1
+    Sc = np.zeros((Gc, X.shape[1]))
+    np.add.at(Sc, g, sc)
+    N, K = X.shape
+    V = Hi @ (Sc.T @ Sc) @ Hi * Gc / (Gc - 1) * (N - 1) / (N - K)
+    j = xs.index(var)
+    xm = np.average(X, axis=0, weights=wv)
+    x1, x0 = xm.copy(), xm.copy()
+    x1[j], x0[j] = 1, 0
+    me = stats.norm.cdf(x1 @ b) - stats.norm.cdf(x0 @ b)
+    grad = stats.norm.pdf(x1 @ b) * x1 - stats.norm.pdf(x0 @ b) * x0
+    se = np.sqrt(grad @ V @ grad)
+    return me, se, 2 * stats.t.sf(abs(me / se), Gc - 1), len(df)
+
+
 def wald(res, V, nombres, vars_):
     idx = [nombres.index(v) for v in vars_]
     th = np.array([res[v][0] for v in vars_])
@@ -742,6 +783,47 @@ def vab_cepal():
     V = pd.DataFrame(out, columns=["prov", "anio", "rama", "vab"])
     assert V.prov.nunique() == 24, set(PROVS) - set(V.prov)
     return V
+
+
+PANDEMIA_GG = {(2019, 2)} | {(a, q) for a in (2020, 2021) for q in (1, 2)}
+
+
+def paneles_gg(desde=2004, hasta=2025):
+    """Paneles anuales del primer semestre (t -> t+1) con la muestra de Garganta y Gasparini y sus regresores
+    (pric, seci, secc, regiones, cluster panel x region = clu0), resultados por canal (y_asal: asalariado
+    registrado en t+1; y_cp: cuentapropista formal en t+1) y crecimiento del VAB provincial entre t y t+1
+    (CEPAL; 2025 y 2026 con el PIB nacional: +4,4% y +2,2%). Excluye los paneles que tocan la pandemia."""
+    global _cache
+    frames = []
+    for y in range(desde, hasta + 1):
+        for q in (1, 2):
+            if (y, q) in PANDEMIA_GG or not (existe_eph(y, q) and existe_eph(y + 1, q)):
+                continue
+            d = panel_eph(y, q)
+            d["y_asal"] = ((d.CAT_OCUP_1 == 3) & (d.formal_1 == 1)).astype(int)
+            d["y_cp"] = ((d.CAT_OCUP_1 == 2) & (d.formal_1 == 1)).astype(int)
+            frames.append(d)
+        for k in [k for k in _cache if k[0] < y]:
+            del _cache[k]
+    D = pd.concat(frames, ignore_index=True).sort_values(["anio", "q"])
+    D = D.drop_duplicates(["pid", "anio"], keep="first").reset_index(drop=True)
+    V = vab_cepal().groupby(["prov", "anio"]).vab.sum().unstack()
+    V[2025] = V[2024] * 1.044
+    V[2026] = V[2025] * 1.022
+    G = np.log(V).diff(axis=1)
+    D["crec_pbg"] = [100 * G.loc[p, a + 1] if p in G.index else np.nan for p, a in zip(D.prov, D.anio)]
+    D["treat_x_crec"] = D.treat * D.crec_pbg
+    D["pric"] = (D.NIVEL_ED == 2).astype(int)
+    D["seci"] = (D.NIVEL_ED == 3).astype(int)
+    D["secc"] = (D.NIVEL_ED == 4).astype(int)
+    for r in sorted(D.REGION.unique())[1:]:
+        D["reg_%d" % r] = (D.REGION == r).astype(int)
+    D["clu0"] = D.anio.astype(str) + "_" + D.REGION.astype(str)
+    return D
+
+
+BASE_GG = ["age", "age2", "male", "pric", "seci", "secc", "jefe", "married", "reg_40", "reg_41", "reg_42", "reg_43",
+           "reg_44", "n_kids"]
 
 
 def guardar(tablas, nombre):
