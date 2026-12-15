@@ -4,7 +4,7 @@ calibrada con monotributistas: FORMALIDAD=calib).
 
 Para cada anio Y se estima exactamente la especificacion (2) de G&G:
     y = a + b1*con_hijos + b2*post + beta*con_hijos x post + controles + EF de educacion, region y panel
-con los paneles anuales del primer semestre (t -> t+1) que empiezan en Y-4 ... Y-1 (pre) y en Y, Y+1 (post).
+con los paneles anuales del primer semestre (t -> t+1): los 4 disponibles antes de Y (pre) y Y, Y+1 (post).
 G&G es el caso Y = 2009. MCO, errores agrupados por hogar. beta se descompone en sus dos canales:
   asalariado registrado en t+1 (descuento jubilatorio) y cuentapropista formal en t+1 (monotributista).
 Ademas, la brecha con hijos - sin hijos de cada panel (con controles). Sin ponderar (como G&G) y con PONDERA.
@@ -142,7 +142,6 @@ ax.plot(VM.Y, VM.did_total_pond, ls="--", lw=1.5, color="#1f3b5c", label="total,
 e = VM.ee_total
 ax.fill_between(VM.Y, VM.did_total_pp - 1.96 * e, VM.did_total_pp + 1.96 * e, color="#1f3b5c", alpha=0.12, lw=0)
 for x, t in EVENTOS.items():
-    t = t.split(" (")[0] + " (" + t.split(" (")[1] if "(" in t else t
     ax.axvline(x, color="#999999", lw=1, ls="--")
     ax.text(x + 0.12, -7.6, t.split(" (")[0], fontsize=7, color="#555555", rotation=90, va="bottom")
 ax.set_ylim(-8, 8)
