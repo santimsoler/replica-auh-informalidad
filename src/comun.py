@@ -212,6 +212,19 @@ def features_inscripcion(df, pct):
     return X[VARS_INSCRIPCION_NUM + VARS_INSCRIPCION_CAT]
 
 
+class ModeloInscripcion:
+    """Envoltura de un modelo de inscripcion (script 31): recibe las columnas de features_inscripcion y agrega
+    las imputaciones de horas y edad que usan los modelos que no aceptan faltantes."""
+    def __init__(self, modelo, columnas, medianas):
+        self.modelo, self.columnas, self.medianas = modelo, columnas, medianas
+
+    def predict_proba(self, X):
+        X = X.copy()
+        for c, v in self.medianas.items():
+            X[c + "_f"] = X[c].fillna(v)
+        return self.modelo.predict_proba(X[self.columnas])
+
+
 def percentil_ponderado(x, w):
     """Percentil (0-1) de cada valor de x en su distribucion ponderada por w (punto medio del escalon)."""
     o = np.argsort(x, kind="stable")

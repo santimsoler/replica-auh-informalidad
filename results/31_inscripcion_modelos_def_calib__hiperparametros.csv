@@ -1,0 +1,81 @@
+modelo,elegido_en_cada_particion
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+RIDGE,{'m__C': 0.1}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 0.1}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 1.0}
+LASSO,{'m__C': 0.1}
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.3}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.3}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.3}"
+ENET,"{'m__alpha': 0.0001, 'm__l1_ratio': 0.7}"
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+BAG,{}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+RF,{'m__min_samples_leaf': 10}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+ET,{}
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 15}"
+HGB,"{'m__learning_rate': 0.05, 'm__max_leaf_nodes': 31}"
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
+MLP,{'m__alpha': 0.1}
