@@ -67,7 +67,10 @@ COLS_EPH = ["CODUSU", "NRO_HOGAR", "COMPONENTE", "REGION", "AGLOMERADO", "CH03",
             "PP07G3", "PP07G4", "PP04A", "PP04C", "PP04C99", "PP04B_COD", "IPCF", "ITF", "DECCFR", "V2_M",
             "PONDERA", "P21", "PP3E_TOT", "V5_M", "V21_M", "T_VI",
             # cuestionario redisenado (bases desde 2024T1): ingresos por fuente y aportes de los independientes
-            "V2_01_M", "V2_02_M", "V2_03_M", "V5_01_M", "V5_02_M", "V5_03_M", "PP05I"]
+            "V2_01_M", "V2_02_M", "V2_03_M", "V5_01_M", "V5_02_M", "V5_03_M", "PP05I",
+            # caracteristicas del trabajo independiente (modelo de inscripcion, script 30)
+            "PP04G", "PP04D_COD", "PP05B2_ANO", "PP05B2_MES", "PP05C_1", "PP05C_2", "PP05C_3", "PP05E", "PP05F",
+            "PP05H", "INTENSI", "CH15"]
 
 # Umbral de ingreso de la ocupacion principal (P21) por encima del cual Garganta y Gasparini clasifican a un
 # cuentapropista como formal: mayor P21 de los cuentapropistas que su base clasifica como informales
@@ -81,7 +84,8 @@ PCTL_UMBRAL_CP = 0.255
 DEFINICION = os.environ.get("FORMALIDAD", "legal")
 SUFIJO = "" if DEFINICION == "legal" else "_def_" + DEFINICION + (
     "_pp07i" if DEFINICION == "calib" and os.environ.get("CALIB_PP07I", "0") == "1" else "") + (
-    "_rama" if DEFINICION == "calib" and os.environ.get("CALIB_RAMA", "0") == "1" else "")
+    "_rama" if DEFINICION == "calib" and os.environ.get("CALIB_RAMA", "0") == "1" else "") + (
+    "_ml" if DEFINICION == "calib" and os.environ.get("CALIB_ML", "0") == "1" else "")
 _cache = {}
 
 
@@ -172,6 +176,42 @@ def poblacion_extendida(desde=2003):
 _MONO = {}
 
 
+VARS_INSCRIPCION_CAT = ["rama", "AGLOMERADO", "lugar", "PP04C", "PP05C_1", "PP05C_2", "PP05C_3", "PP05E", "PP05H",
+                        "cno_caracter", "cno_jerarquia", "cno_tecnologia", "cno_calif", "NIVEL_ED", "CH04", "CH07",
+                        "CH15"]
+VARS_INSCRIPCION_NUM = ["pct", "horas", "edad"]
+
+
+def features_inscripcion(df, pct):
+    """Variables del modelo de inscripcion de los cuentapropistas (script 30), armonizadas 2004-2026.
+    No incluye hijos ni composicion del hogar (son el tratamiento) ni ingresos por subsidios.
+    pct: percentil de P21 dentro de la provincia (CABA y Buenos Aires juntas) y el trimestre.
+    PP04G (lugar de trabajo): desde 2024 el codigo 1 (local, oficina, taller) se abre en 11, 12 y 13."""
+    X = pd.DataFrame(index=df.index)
+    X["pct"] = pct
+    h = pd.to_numeric(df.PP3E_TOT, errors="coerce")
+    X["horas"] = h.where(h.between(0, 140))
+    X["edad"] = df.CH06
+    X["rama"] = df.rama.fillna("sin dato")
+    lugar = pd.to_numeric(df.PP04G, errors="coerce").replace({11: 1, 12: 1, 13: 1})
+    X["lugar"] = lugar
+    cno = pd.to_numeric(df.PP04D_COD, errors="coerce")
+    X["cno_caracter"] = cno // 1000
+    X["cno_jerarquia"] = (cno // 100) % 10
+    X["cno_tecnologia"] = (cno // 10) % 10
+    X["cno_calif"] = cno % 10
+    for c in ["AGLOMERADO", "PP04C", "PP05C_1", "PP05C_2", "PP05C_3", "PP05E", "PP05H", "NIVEL_ED", "CH04", "CH07",
+              "CH15"]:
+        X[c] = pd.to_numeric(df[c], errors="coerce")
+    # codigos como texto entero ("1", no "1.0"): las bases Stata y las de texto traen tipos distintos
+    for c in VARS_INSCRIPCION_CAT:
+        if c != "rama":
+            v = pd.to_numeric(X[c], errors="coerce")
+            X[c] = np.where(v.isna(), "nan", v.fillna(-1).round().astype(int).astype(str))
+    X["rama"] = X["rama"].astype(str)
+    return X[VARS_INSCRIPCION_NUM + VARS_INSCRIPCION_CAT]
+
+
 def percentil_ponderado(x, w):
     """Percentil (0-1) de cada valor de x en su distribucion ponderada por w (punto medio del escalon)."""
     o = np.argsort(x, kind="stable")
@@ -195,7 +235,9 @@ def _formal_calibrada(df, y, q):
     formales y se descuentan del cupo de monotributistas.
     Variante CALIB_RAMA=1: el cupo provincial se llena por orden de la propension a estar inscripto estimada en
     2024-2026 con PP05I (logit por rama sobre el percentil de P21 dentro de la provincia y el trimestre;
-    data/calib_rama/coeficientes.csv, script 29) en lugar de por P21 solo."""
+    data/calib_rama/coeficientes.csv, script 29) en lugar de por P21 solo.
+    Variante CALIB_ML=1: el orden sale de un modelo de gradient boosting con todas las variables armonizadas
+    (features_inscripcion; data/calib_ml/modelo.joblib, script 30)."""
     if not _MONO:
         M = monotributistas_provincia().set_index(["prov", "anio"]).monotributistas
         _MONO["m"], _MONO["pob"] = M, poblacion_extendida()
@@ -234,7 +276,14 @@ def _formal_calibrada(df, y, q):
         if not val.any() or s <= 0:
             continue
         idx = np.where(val)[0]
-        if os.environ.get("CALIB_RAMA", "0") == "1":
+        if os.environ.get("CALIB_ML", "0") == "1":
+            if "ml" not in _MONO:
+                import joblib
+                _MONO["ml"] = joblib.load(os.path.join(DATA, "calib_ml", "modelo.joblib"))
+            pct = percentil_ponderado(p21[idx], w[idx])
+            score = _MONO["ml"].predict_proba(features_inscripcion(df.iloc[idx], pct))[:, 1]
+            orden = idx[np.lexsort((-p21[idx], -score))]
+        elif os.environ.get("CALIB_RAMA", "0") == "1":
             if "coef" not in _MONO:
                 _MONO["coef"] = pd.read_csv(os.path.join(DATA, "calib_rama", "coeficientes.csv")).set_index("rama")
             C = _MONO["coef"]
