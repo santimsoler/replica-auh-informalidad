@@ -792,7 +792,9 @@ def paneles_gg(desde=2004, hasta=2025):
     """Paneles anuales del primer semestre (t -> t+1) con la muestra de Garganta y Gasparini y sus regresores
     (pric, seci, secc, regiones, cluster panel x region = clu0), resultados por canal (y_asal: asalariado
     registrado en t+1; y_cp: cuentapropista formal en t+1) y crecimiento del VAB provincial entre t y t+1
-    (CEPAL; 2025 y 2026 con el PIB nacional: +4,4% y +2,2%). Excluye los paneles que tocan la pandemia."""
+    (CEPAL; 2025 y 2026 con el PIB nacional: +4,4% y +2,2%). Tendencia del monotributo: crecimiento de los
+    monotributistas por habitante de la provincia entre t y t+1 (mono_crec) y tendencia lineal del grupo con hijos
+    con quiebre en 2019 (treat_x_tend, treat_x_tend19). Excluye los paneles que tocan la pandemia."""
     global _cache
     frames = []
     for y in range(desde, hasta + 1):
@@ -813,6 +815,18 @@ def paneles_gg(desde=2004, hasta=2025):
     G = np.log(V).diff(axis=1)
     D["crec_pbg"] = [100 * G.loc[p, a + 1] if p in G.index else np.nan for p, a in zip(D.prov, D.anio)]
     D["treat_x_crec"] = D.treat * D.crec_pbg
+    # tendencia del monotributo: monotributistas por habitante de la provincia (nivel a mitad de anio = promedio
+    # geometrico de diciembre de y-1 y de y) y su crecimiento entre t y t+1
+    M = monotributistas_provincia().set_index(["prov", "anio"]).monotributistas
+    POB = poblacion_extendida()
+    def nivel(p, a):
+        return np.sqrt(M[(p, a - 1)] * M[(p, a)]) / POB[(p, a)] if (p, a - 1) in M.index and (p, a) in M.index \
+            and (p, a) in POB.index else np.nan
+    D["mono_crec"] = [100 * np.log(nivel(p, a + 1) / nivel(p, a)) for p, a in zip(D.prov, D.anio)]
+    D["treat_x_mono"] = D.treat * D.mono_crec
+    # tendencia propia del grupo con hijos, con quiebre en 2019
+    D["treat_x_tend"] = D.treat * (D.anio - 2004)
+    D["treat_x_tend19"] = D.treat * np.maximum(D.anio - 2019, 0)
     D["pric"] = (D.NIVEL_ED == 2).astype(int)
     D["seci"] = (D.NIVEL_ED == 3).astype(int)
     D["secc"] = (D.NIVEL_ED == 4).astype(int)
@@ -820,6 +834,12 @@ def paneles_gg(desde=2004, hasta=2025):
         D["reg_%d" % r] = (D.REGION == r).astype(int)
     D["clu0"] = D.anio.astype(str) + "_" + D.REGION.astype(str)
     return D
+
+
+CONTROLES_GG = {"PBG": ["crec_pbg", "treat_x_crec"],
+                "PBG + monotributo": ["crec_pbg", "treat_x_crec", "mono_crec", "treat_x_mono"],
+                "PBG + monotributo + tendencia del grupo": ["crec_pbg", "treat_x_crec", "mono_crec", "treat_x_mono",
+                                                            "treat_x_tend", "treat_x_tend19"]}
 
 
 BASE_GG = ["age", "age2", "male", "pric", "seci", "secc", "jefe", "married", "reg_40", "reg_41", "reg_42", "reg_43",

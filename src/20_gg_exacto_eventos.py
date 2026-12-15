@@ -9,8 +9,12 @@ Especificacion de G&G (auh_informality.do, columna 2):
   dprobit dformal after_hij con_hijos after edad edad2 hombre pric seci secc jefe casado reg_* hog_hijos t_*
            [pw=pondera], vce(cluster panel x region)
   efecto: cambio discreto de after_hij evaluado en las medias ponderadas. Se reporta tambien MCO ponderado.
-Agregado: control de crecimiento del producto provincial entre t y t+1 (VAB CEPAL; 2025-2026 con el PIB
-nacional) y su interaccion con el grupo tratado. Se excluyen los paneles que empiezan en 2020 y 2021.
+Controles agregados (comun.CONTROLES_GG), cada uno con su interaccion con el grupo tratado:
+  PBG: crecimiento del producto provincial entre t y t+1 (VAB CEPAL; 2025-2026 con el PIB nacional);
+  monotributo: crecimiento de los monotributistas por habitante de la provincia entre t y t+1 (tendencia
+    creciente del regimen: evasion de la ley laboral y cuentapropismo, acentuada desde 2019);
+  tendencia del grupo: con hijos x anios y con hijos x anios desde 2019 (robustez).
+La ventana movil usa PBG + monotributo. Se excluyen los paneles que empiezan en 2020 y 2021.
 
 1. Eventos (mismos momentos que el script 17): AUH nov-2009, asignaciones familiares a monotributistas may-2016,
    Tarjeta Alimentar dic-2019, duplicacion de la AUH sin SUAF ene-2024; post (a) con el panel que cruza la
@@ -24,46 +28,18 @@ import os
 import numpy as np
 import pandas as pd
 import comun
-from comun import panel_eph, existe_eph, mco, dprobit_gg, guardar, DEFINICION, FIG
+from comun import paneles_gg, BASE_GG, CONTROLES_GG, mco, dprobit_gg, guardar, DEFINICION, FIG
 
-PANDEMIA = {(2019, 2)} | {(a, q) for a in (2020, 2021) for q in (1, 2)}
 EV = {"AUH (nov-2009)": ([2009, 2010], [2010, 2011], [2005, 2006, 2007, 2008]),
       "AF monotributistas (may-2016)": ([2016, 2017], [2016, 2017], [2011, 2012, 2013, 2014]),
       "Tarjeta Alimentar (dic-2019)": ([2019], [2022], [2016, 2017, 2018]),
       "Duplicacion AUH sin SUAF (ene-2024)": ([2023, 2024], [2024, 2025], [2017, 2018, 2019, 2022])}
 MARCAS = {2009: "AUH", 2016: "AF monotributistas", 2019: "Tarjeta Alimentar", 2023: "Duplicacion AUH sin SUAF"}
+CONTROLES = {"sin control": []} | CONTROLES_GG
+CTRL_VM = "PBG + monotributo"                                 # control de la ventana movil
 
-# ---------------------------------------------------------------- paneles
-frames = []
-for y in range(2004, 2026):
-    for q in (1, 2):
-        if (y, q) in PANDEMIA or not (existe_eph(y, q) and existe_eph(y + 1, q)):
-            continue
-        d = panel_eph(y, q)
-        d["y_asal"] = ((d.CAT_OCUP_1 == 3) & (d.formal_1 == 1)).astype(int)
-        d["y_cp"] = ((d.CAT_OCUP_1 == 2) & (d.formal_1 == 1)).astype(int)
-        frames.append(d)
-    for k in [k for k in comun._cache if k[0] < y]:
-        del comun._cache[k]
-D = pd.concat(frames, ignore_index=True).sort_values(["anio", "q"])
-D = D.drop_duplicates(["pid", "anio"], keep="first").reset_index(drop=True)
-V = comun.vab_cepal().groupby(["prov", "anio"]).vab.sum().unstack()
-V[2025] = V[2024] * 1.044                     # INDEC: PIB 2025 +4,4%
-V[2026] = V[2025] * 1.022                     # INDEC: primer semestre 2026 +2,2% interanual
-G = np.log(V).diff(axis=1)
-D["crec_pbg"] = [100 * G.loc[p, a + 1] if p in G.index else np.nan for p, a in zip(D.prov, D.anio)]
-D["treat_x_crec"] = D.treat * D.crec_pbg
-# regresores de G&G
-D["pric"] = (D.NIVEL_ED == 2).astype(int)
-D["seci"] = (D.NIVEL_ED == 3).astype(int)
-D["secc"] = (D.NIVEL_ED == 4).astype(int)
-REG = []
-for r in sorted(D.REGION.unique())[1:]:
-    D["reg_%d" % r] = (D.REGION == r).astype(int)
-    REG.append("reg_%d" % r)
-D["clu0"] = D.anio.astype(str) + "_" + D.REGION.astype(str)
-BASE = ["age", "age2", "male", "pric", "seci", "secc", "jefe", "married"] + REG + ["n_kids"]
-CREC = ["crec_pbg", "treat_x_crec"]
+D = paneles_gg()
+BASE = BASE_GG
 CP = D[D.CAT_OCUP == 2]                                       # cuentapropistas informales en t
 print("Definicion:", DEFINICION, "| N:", len(D), "| cuentapropistas informales en t:", len(CP))
 
@@ -88,7 +64,7 @@ for muestra, M, resultados in (("G&G completa", D, ("y", "y_asal", "y_cp")),
                                ("cuentapropistas informales en t", CP, ("y_cp", "y"))):
     for ev, (cruza, despues, pre) in EV.items():
         for version, post in (("a. con panel que cruza", cruza), ("b. solo paneles posteriores", despues)):
-            for control, extra in (("sin control", []), ("control crecimiento PBG", CREC)):
+            for control, extra in CONTROLES.items():
                 for yv in resultados:
                     filas.append([muestra, ev, version, control, yv] + estimar(M, pre, post, yv, extra))
 EVT = pd.DataFrame(filas, columns=["muestra", "evento", "version", "control", "resultado", "dprobit_efecto_pp", "ee",
@@ -107,10 +83,10 @@ for muestra, M, yv in (("G&G completa", D, "y"), ("G&G completa", D, "y_asal"), 
         if len(pre) < 3:
             continue
         VM.append([muestra, yv, Y, "%d-%d" % (min(pre), max(pre)), "%d-%d" % (min(post), max(post)),
-                   MARCAS.get(Y, "")] + estimar(M, pre, post, yv, CREC))
+                   MARCAS.get(Y, "")] + estimar(M, pre, post, yv, CONTROLES[CTRL_VM]))
 VM = pd.DataFrame(VM, columns=["muestra", "resultado", "Y", "paneles_pre", "paneles_post", "evento",
                                "dprobit_efecto_pp", "ee", "p", "mco_pond_pp", "p_mco", "N"])
-print("\nVentana movil, especificacion exacta de G&G con control de crecimiento (pp)\n", VM.round(3).to_string(index=False))
+print("\nVentana movil, especificacion exacta de G&G con control %s (pp)\n" % CTRL_VM, VM.round(3).to_string(index=False))
 
 # ---------------------------------------------------------------- figura
 import matplotlib
@@ -136,7 +112,7 @@ for ax, (muestra, series) in zip(axs, (("G&G completa", (("y", "total", "#1f3b5c
     ax.legend(frameon=False, fontsize=8, loc="upper left")
     ax.spines[["top", "right"]].set_visible(False)
 axs[0].set_ylabel("dprobit con hijos x post (pp)")
-fig.suptitle("G&G exacto en ventana movil, con control de crecimiento - definicion: %s" % DEFINICION, fontsize=11, x=0.01,
+fig.suptitle("G&G exacto en ventana movil, control %s - definicion: %s" % (CTRL_VM, DEFINICION), fontsize=11, x=0.01,
              ha="left")
 fig.savefig(os.path.join(FIG, "fig13_gg_exacto_ventana%s.png" % comun.SUFIJO))
 
