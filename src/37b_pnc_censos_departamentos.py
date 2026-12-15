@@ -34,11 +34,16 @@ CEN = os.path.join(DATA, "censo")
 INV = os.environ.get("PNC_INVALIDEZ", "0") == "1"
 PNCV = "pnc_inv18_59" if INV else "pnc18_59"
 SUF = "_invalidez" if INV else ""
+# PNC_SIN_REG=1 (con PNC_INVALIDEZ=1): la exposicion excluye a los pensionados que declaran empleo registrado,
+# que por la incompatibilidad legal serian errores de declaracion o pensiones mal clasificadas
+SIN_REG = os.environ.get("PNC_SIN_REG", "0") == "1"
+if SIN_REG:
+    PNCV, SUF = "pnc_inv_noreg", "_invalidez_sin_registrados"
 PROV_COD = {2: "caba", 6: "buenos aires", 10: "catamarca", 14: "cordoba", 18: "corrientes", 22: "chaco", 26: "chubut",
             30: "entre rios", 34: "formosa", 38: "jujuy", 42: "la pampa", 46: "la rioja", 50: "mendoza", 54: "misiones",
             58: "neuquen", 62: "rio negro", 66: "salta", 70: "san juan", 74: "san luis", 78: "santa cruz",
             82: "santa fe", 86: "santiago del estero", 90: "tucuman", 94: "tierra del fuego"}
-VARS = ["pob", "pob18_59", "pen18_59", "pnc18_59", "pnc_inv18_59", "pob18_64", "ocup18_64", "formal18_64", "asal18_64", "asal_desc",
+VARS = ["pob", "pob18_59", "pen18_59", "pnc18_59", "pnc_inv18_59", "pnc_inv_noreg", "pob18_64", "ocup18_64", "formal18_64", "asal18_64", "asal_desc",
         "cp18_64", "cp_aporta"]
 
 
@@ -51,6 +56,7 @@ def cargar(anio, urbano=False):
     d = pd.read_csv(os.path.join(CEN, "censo%d_dpto_aglo.csv" % anio))
     if "pnc_inv18_59" not in d:
         d["pnc_inv18_59"] = d.pnc18_59
+    d["pnc_inv_noreg"] = d.pnc_inv18_59 - (d.pnc_inv_formal if "pnc_inv_formal" in d else 0)
     d = d[d.dpto > 0]
     if urbano:
         d = d[d.urp == 1]
@@ -86,7 +92,7 @@ NOM = DN.set_index("dpto").nomdpto
 NOM.loc[2000] = "CABA"
 
 P = panel()
-print("Exposicion:", "PNC sin madres de 7 hijos (aprox. invalidez)" if INV else "todas las PNC")
+print("Exposicion:", PNCV)
 print("Departamentos:", len(P), "| PNC 18-59: %.2f%% (2010) -> %.2f%% (2022), ponderado"
       % (np.average(P.pnc_10, weights=P.pob18_64_10), np.average(P.pnc_22, weights=P.pob18_64_10)))
 cor = P[P.prov == "corrientes"][["pnc_10", "pnc_22", "d_pnc", "formal_ocup_10", "formal_ocup_22", "d_formal_ocup"]].copy()

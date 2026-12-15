@@ -141,7 +141,13 @@ def procesar(anio):
                           # aproximacion a la PNC por invalidez: sin las mujeres con 7 hijos o mas (madres de 7 hijos)
                           "pnc_inv18_59": wgt * (a1859 & pnc & ~m7), "pnc_m7_18_59": wgt * (a1859 & pnc & m7),
                           "pnc_inv_ocup": wgt * (a1859 & pnc & ~m7 & ocup),
-                          "pnc_inv_formal": wgt * (a1859 & pnc & ~m7 & ocup & (desc | aporta))})
+                          "pnc_inv_formal": wgt * (a1859 & pnc & ~m7 & ocup & (desc | aporta)),
+                          # registro declarado de los pensionados: descuento (asalariados) o aporte propio, por categoria
+                          "pnc_inv_asal": wgt * (a1859 & pnc & ~m7 & ocup & asal),
+                          "pnc_inv_asal_desc": wgt * (a1859 & pnc & ~m7 & ocup & asal & desc),
+                          "pnc_inv_cp": wgt * (a1859 & pnc & ~m7 & ocup & cp),
+                          "pnc_inv_cp_aporta": wgt * (a1859 & pnc & ~m7 & ocup & cp & aporta),
+                          "pnc_inv_aporta": wgt * (a1859 & pnc & ~m7 & ocup & aporta & ~desc)})
         acc.append(D.groupby(["dpto", "aglo", "urp"]).sum())
         n += len(ch)
         print(anio, "personas procesadas:", n, flush=True)

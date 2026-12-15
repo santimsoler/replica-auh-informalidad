@@ -1,0 +1,13 @@
+resultado,especificacion,efecto_base,interaccion,p_cluster,p_RI
+d_formal_ocup,continuo: + 1 desvio de valor relativo,-2.263059082716577,0.6211685694567026,0.0033130178040502935,0.008016032064128256
+d_formal_ocup,tercil salario bajo contra salario alto,-2.285718883616188,1.309764723786602,0.0036986741868501247,0.0
+d_formal_ocup,tercil salario medio contra salario alto,-1.192200581045202,-1.0092855312740021,0.022775904254120325,0.033444816053511704
+d_formal_ocup,solo tercil salario bajo,-0.37275289949667895,,0.024414111729493357,
+d_formal_ocup,solo tercil salario medio,-1.7194665112497738,,3.112950425058133e-05,
+d_formal_ocup,solo tercil salario alto,-2.5451906025044426,,4.5841550463540114e-08,
+d_formal_pob,continuo: + 1 desvio de valor relativo,-0.7472929556426381,0.19294468810822726,0.2555229929892843,0.04208416833667335
+d_formal_pob,tercil salario bajo contra salario alto,-0.8356323888846373,0.5837365881645843,0.11667562401805823,0.0
+d_formal_pob,tercil salario medio contra salario alto,-0.5067092730562274,-0.410644332482058,0.01755954454777843,0.0
+d_formal_pob,solo tercil salario bajo,-0.17024483002455082,,0.1736660248459169,
+d_formal_pob,solo tercil salario medio,-0.9463542016140045,,1.5620498298656914e-06,
+d_formal_pob,solo tercil salario alto,-0.5796195680325087,,0.4278966868593525,
