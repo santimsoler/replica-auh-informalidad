@@ -1,16 +1,12 @@
 # -*- coding: utf-8 -*-
 """Dos mediciones separadas en ventana movil, con la muestra de Garganta y Gasparini, la definicion de formalidad
-elegida (FORMALIDAD=calib) y controles por crecimiento del producto provincial y por la tendencia del monotributo
-desde 2019 (comun.CONTROLES_GG: con hijos x crecimiento nacional de los monotributistas por habitante entre t y
-t+1, solo en paneles desde 2019; antes vale 0). Si en una ventana el control no se puede separar de la variable,
-la estimacion se reporta vacia.
+elegida (FORMALIDAD=calib) y control de crecimiento del producto provincial.
 
 Muestra (do-file de G&G): 18-70 anios, sin educacion superior, desocupados o informales (sin patrones) en hogares
 sin miembros formales, hogar en el 30% mas pobre del ingreso per capita familiar; paneles anuales del primer
 semestre (t -> t+1); se excluyen los que tocan la pandemia (empiezan en 2020 o 2021).
 Estimacion en cada ventana (MCO ponderado con PONDERA, errores agrupados por panel x region, controles de G&G):
-    y = EF de panel + b*con_hijos + c*(con_hijos x X) + controles de G&G + PBG (y con hijos x PBG)
-        + con_hijos x crecimiento del monotributo desde 2019
+    y = EF de panel + b*con_hijos + c*(con_hijos x X) + controles + crec_PBG + con_hijos x crec_PBG
 X es el promedio de la serie en los 12 meses entre las dos observaciones del panel.
 
 1. Efecto ingreso: X = poder de compra de la AUH por hijo, en dolares PPA constantes de 2021 (c en pp por cada
@@ -25,7 +21,7 @@ import os
 import numpy as np
 import pandas as pd
 import comun
-from comun import paneles_gg, BASE_GG, CONTROLES_GG, colineal_con, series_auh, promedio_panel, mco, guardar, FIG, DEFINICION
+from comun import paneles_gg, BASE_GG, series_auh, promedio_panel, mco, guardar, FIG, DEFINICION
 
 S = series_auh()
 D = paneles_gg()
@@ -33,23 +29,18 @@ D["ppa100"] = [promedio_panel(S.auh_ppa, a, q) / 100 for a, q in zip(D.anio, D.q
 D["cociente10"] = [10 * promedio_panel(S.cociente, a, q) for a, q in zip(D.anio, D.q)]
 D["treat_x_ppa100"] = D.treat * D.ppa100
 D["treat_x_cociente10"] = D.treat * D.cociente10
-CTRL_VM = "PBG + monotributo desde 2019"                      # control de las ventanas moviles
+CREC = ["crec_pbg", "treat_x_crec"]
 anios = sorted(D.anio.unique())
 for a in anios:
     D["p_%d" % a] = (D.anio == a).astype(int)
 print("Definicion:", DEFINICION, "| paneles:", anios, "| N:", len(D))
 
 
-def estimar(M, var, control=CTRL_VM):
+def estimar(M, var):
     pan = ["p_%d" % a for a in sorted(M.anio.unique())[1:]]
-    extra = CONTROLES_GG[control]
-    if "treat_x_mono19" in extra and colineal_con(M, var, "treat_x_mono19"):
-        if (M.treat_x_mono19 != 0).any():                     # el control se confunde con la variable
-            return [np.nan] * 9
-        extra = [c for c in extra if c != "treat_x_mono19"]    # vale 0 en toda la ventana (antes de 2019)
     out = []
     for yv in ("y", "y_asal", "y_cp"):
-        r, _, _ = mco(M, [var, "treat"] + BASE_GG + pan + extra, [], y=yv, grupo="clu0", peso="PONDERA")
+        r, _, _ = mco(M, [var, "treat"] + BASE_GG + pan + CREC, [], y=yv, grupo="clu0", peso="PONDERA")
         out += [100 * r[var][0], 100 * r[var][1], r[var][2]]
     return out
 
@@ -61,15 +52,14 @@ MEDICIONES = {"1. efecto ingreso: AUH en USD PPA 2021 (por 100 USD)": ("treat_x_
 VM, TOT = [], []
 for med, (var, serie, escala, pans, K) in MEDICIONES.items():
     M = D[D.anio.isin(pans)]
-    for control in CONTROLES_GG:
-        TOT.append([med, control, "%d-%d" % (min(pans), max(pans)), len(pans)] + estimar(M, var, control) + [len(M)])
+    TOT.append([med, "%d-%d" % (min(pans), max(pans)), len(pans)] + estimar(M, var) + [len(M)])
     for i in range(len(pans) - K + 1):
         v = pans[i:i + K]
         w = D[D.anio.isin(v)]
         x = w.groupby("anio")[serie].mean() * escala
         VM.append([med, "%d-%d" % (v[0], v[-1]), v[-1], ",".join(map(str, v)), x.min(), x.max()]
                   + estimar(w, var) + [len(w)])
-TOT = pd.DataFrame(TOT, columns=["medicion", "control", "paneles", "n_paneles"] + COLS + ["N"])
+TOT = pd.DataFrame(TOT, columns=["medicion", "paneles", "n_paneles"] + COLS + ["N"])
 VM = pd.DataFrame(VM, columns=["medicion", "ventana", "ultimo_panel", "paneles", "X_min", "X_max"] + COLS + ["N"])
 SERIE = D.groupby("anio").agg(auh_ppa=("ppa100", "mean"), cociente=("cociente10", "mean")).reset_index()
 SERIE["auh_ppa"] *= 100
@@ -106,8 +96,7 @@ for j, (med, (var, serie, escala, pans, K)) in enumerate(MEDICIONES.items()):
     axs[1, j].legend(frameon=False, fontsize=8, loc="upper left")
     for ax in axs[:, j]:
         ax.spines[["top", "right"]].set_visible(False)
-fig.suptitle("Efecto ingreso (izq.) y efecto sustitucion (der.) - definicion: %s, muestra de G&G, control %s"
-             % (DEFINICION, CTRL_VM),
+fig.suptitle("Efecto ingreso (izq.) y efecto sustitucion (der.) - definicion: %s, muestra de G&G" % DEFINICION,
              fontsize=11, x=0.01, ha="left")
 fig.tight_layout()
 fig.savefig(os.path.join(FIG, "fig15_ingreso_sustitucion_ventana%s.png" % comun.SUFIJO))
