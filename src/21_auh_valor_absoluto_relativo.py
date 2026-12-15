@@ -4,10 +4,12 @@ Gasparini (pondera, cluster panel x region, controles del do-file) y la definici
 (FORMALIDAD=calib), con control de crecimiento del producto provincial.
 
 Series mensuales (promedio de los 12 meses entre las dos observaciones del panel):
-  valor absoluto: AUH por hijo en dolares internacionales constantes (PPA): AUH / factor de conversion PPA del
-     consumo privado (Banco Mundial, PA.NUS.PRVT.PP, pesos por dolar internacional) / IPC de EE.UU. (2021 = 1).
-     El factor PPA es anual: se mensualiza con el IPC argentino empalmado (INDEC; San Luis 2007-2015) y se
-     extiende a los anios sin dato con la inflacion relativa Argentina / EE.UU. (data/ppa).
+  valor absoluto (capacidad de compra): AUH por hijo en dolares internacionales constantes de 2021,
+     AUH_t / (PPA_consumo_2021 x IPC_t / IPC_2021): la PPA del consumo privado de 2021 (Banco Mundial,
+     PA.NUS.PRVT.PP, 42,99 pesos por dolar internacional; ultimo anio de referencia del ICP) fija el nivel y el IPC
+     empalmado (INDEC; San Luis 2007-2015) lo lleva a cada mes. Robustez: PPA anual del PIB del Banco Mundial
+     (PA.NUS.PPP) en cada anio, en dolares de 2021 con el IPC de EE.UU. (para 2007-2015 el Banco Mundial
+     extrapola con los indices oficiales de esos anios).
   valor relativo: (AUH + Tarjeta Alimentar de una familia con un hijo) / asignacion por hijo del SUAF del
      primer tramo. Hasta dic-2023 el SUAF del primer tramo es igual a la AUH (sin Tarjeta, el cociente vale 1);
      desde la duplicacion de ene-2024 es la mitad.
@@ -36,22 +38,28 @@ rel = ((auh + ta) / suaf1).where(auh > 0)
 ipc = pd.read_csv(os.path.join(DATA, "precios", "ar_inflacion_mensual_2003_2026.csv"))
 ipc = pd.Series(ipc.indice_base_nov2003_100.values, index=pd.to_datetime(ipc.periodo)).reindex(meses).ffill()
 f_ppa = os.path.join(DATA, "ppa", "ppa_anual.csv")
-auh_ppa = None
+auh_ppa = auh_ppa_bm = None
 if os.path.exists(f_ppa):
-    P = pd.read_csv(f_ppa).set_index("anio")             # columnas: ppa_consumo (pesos por USD PPA), ipc_usa
+    P = pd.read_csv(f_ppa).set_index("anio")
     ipc_anual = ipc.groupby(ipc.index.year).mean()
-    for a in range(int(P.ppa_consumo.dropna().index.max()) + 1, 2027):  # extension con inflacion relativa
-        usa = P.ipc_usa.get(a, np.nan)
-        usa = usa if usa == usa else P.ipc_usa.dropna().iloc[-1] * 1.027 ** (a - P.ipc_usa.dropna().index.max())
-        P.loc[a, "ipc_usa"] = usa
-        P.loc[a, "ppa_consumo"] = P.ppa_consumo[a - 1] * (ipc_anual[a] / ipc_anual[a - 1]) / (usa / P.ipc_usa[a - 1])
-    ppa_m = pd.Series([P.ppa_consumo[m.year] * ipc[m] / ipc_anual[m.year] for m in meses], index=meses)
-    usa_m = pd.Series([P.ipc_usa[m.year] / P.ipc_usa[2021] for m in meses], index=meses)
-    auh_ppa = auh / ppa_m / usa_m
+    # principal: nivel anclado en la PPA del consumo privado de 2021 (ultimo anio de referencia del ICP) y
+    # llevado a cada mes con el IPC empalmado: dolares internacionales constantes de 2021
+    auh_ppa = auh / (P.ppa_consumo[2021] * ipc / ipc_anual[2021])
+    # robustez: PPA anual del PIB del Banco Mundial en cada anio (mensualizada con el IPC argentino), en dolares de
+    # 2021 con el IPC de EE.UU.; 2026 se extiende con inflacion relativa (EE.UU. +2,7% anual desde 2024)
+    usa = P.ipc_usa.copy()
+    for a_ in (2025, 2026):
+        usa[a_] = usa[a_ - 1] * 1.027
+    pp = P.ppa_pbi.copy()
+    pp[2026] = pp[2025] * (ipc_anual[2026] / ipc_anual[2025]) / (usa[2026] / usa[2025])
+    ppa_m = pd.Series([pp[m.year] * ipc[m] / ipc_anual[m.year] for m in meses], index=meses)
+    usa_m = pd.Series([usa[m.year] / usa[2021] for m in meses], index=meses)
+    auh_ppa_bm = auh / ppa_m / usa_m
 else:
     print("Sin data/ppa/ppa_anual.csv: se omite el valor absoluto en PPA")
 SER = pd.DataFrame({"auh": auh, "tarjeta_1hijo": ta, "suaf_tramo1": suaf1, "relativo": rel,
-                    "auh_ppa_2021": auh_ppa if auh_ppa is not None else np.nan})
+                    "auh_ppa_2021": auh_ppa if auh_ppa is not None else np.nan,
+                    "auh_ppa_bm_2021": auh_ppa_bm if auh_ppa_bm is not None else np.nan})
 
 
 def promedio_panel(s, y, q):
@@ -67,6 +75,8 @@ D["treat_x_rel10"] = D.treat * 10 * D.relativo
 if auh_ppa is not None:
     D["auh_ppa"] = [promedio_panel(auh_ppa, a, q) for a, q in zip(D.anio, D.q)]
     D["treat_x_ppa100"] = D.treat * D.auh_ppa / 100
+    D["auh_ppa_bm"] = [promedio_panel(auh_ppa_bm, a, q) for a, q in zip(D.anio, D.q)]
+    D["treat_x_ppabm100"] = D.treat * D.auh_ppa_bm / 100
 CREC = ["crec_pbg", "treat_x_crec"]
 for a in sorted(D.anio.unique())[1:]:
     D["p_%d" % a] = (D.anio == a).astype(int)
@@ -107,6 +117,8 @@ if auh_ppa is not None:
     filas += interaccion(D[D.anio >= 2009], "treat_x_ppa100", "AUH en dolares PPA 2021, paneles 2009-2025",
                          "pp por 100 USD PPA")
     filas += interaccion(D, "treat_x_ppa100", "AUH en dolares PPA 2021, paneles 2005-2025", "pp por 100 USD PPA")
+    filas += interaccion(D[D.anio >= 2009], "treat_x_ppabm100", "robustez: PPA anual BM, paneles 2009-2025",
+                         "pp por 100 USD PPA")
 IT = pd.DataFrame(filas, columns=["serie", "unidad", "control", "resultado", "coef_pp", "ee", "p", "N", "paneles"])
 print("\nB. Con hijos x valor de la AUH (MCO ponderado, cluster panel x region)\n", IT.round(3).to_string(index=False))
 
