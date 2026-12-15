@@ -1,0 +1,8 @@
+salto,resultado,dif_en_dif_pobres_vs_ricas_log,p_aleatorizacion
+1. lanzamiento AUH (2006-08 vs 2010-12),dependientes privados (ANSES),0.08424881832091838,0.0873015873015873
+1. lanzamiento AUH (2006-08 vs 2010-12),asalariados privados (OEDE/SIPA),0.08332409853230349,0.06349206349206349
+2. Tarjeta Alimentar (2017-19 vs 2020-22),dependientes privados (ANSES),0.02225215395234882,0.0873015873015873
+2. Tarjeta Alimentar (2017-19 vs 2020-22),asalariados privados (OEDE/SIPA),0.016450844766637645,0.07936507936507936
+2. Tarjeta Alimentar (2017-19 vs 2020-22),"monotributo (recaudacion, ARCA)",0.0278054560037256,0.4365079365079365
+3. duplicacion AUH (2021-23 vs 2024-25),dependientes privados (ANSES),-0.012761703481438307,0.7222222222222222
+3. duplicacion AUH (2021-23 vs 2024-25),asalariados privados (OEDE/SIPA),-0.010852907031588236,0.7777777777777778

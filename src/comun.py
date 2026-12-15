@@ -4,6 +4,7 @@
 Todos los estimadores estan implementados con numpy/scipy (sin statsmodels) para que el
 codigo corra en cualquier entorno con las dependencias de requirements.txt.
 """
+import glob
 import os
 import re
 import zipfile
@@ -478,6 +479,26 @@ def aportantes_por_regimen():
     A = pd.DataFrame(out, columns=["prov", "anio"] + cols)
     assert A.groupby("anio").prov.nunique().min() == 24
     return A
+
+
+def monotributo_recaudacion():
+    """Recaudacion del componente impositivo del monotributo por jurisdiccion (ARCA, Anuario de Estadisticas
+    Tributarias, cuadros 1.3.2.1 y 1.3.2.2; millones de pesos corrientes; 2014-2024). Los anuarios no publican
+    la cantidad de monotributistas por provincia: esta serie es una aproximacion, valida en logaritmos con
+    efectos fijos de anio (las subas nacionales de las cuotas son comunes a todas las provincias)."""
+    out = []
+    for f in sorted(glob.glob(os.path.join(DATA, "arca", "20*1.3.2.*.xls"))):
+        d = pd.read_excel(f, header=None)
+        anio = int(re.search(r"A\u00f1o\s*(\d{4})", " ".join(str(v) for v in d.iloc[:6].values.ravel())).group(1))
+        cm = next(c for i in range(12) for c in d.columns if "MONOTRIBUTO" in str(d.iat[i, c]).upper())
+        for _, r in d.iterrows():
+            pr = norm_prov(re.sub(r"\s*\d/\s*$", "", r[1])) if isinstance(r[1], str) else None
+            pr = "caba" if pr == "ciudad de buenos aires" else pr
+            if pr in PROVS:
+                out.append((pr, anio, float(r[cm])))
+    M = pd.DataFrame(out, columns=["prov", "anio", "mono_recaud"]).drop_duplicates(["prov", "anio"])
+    assert M.groupby("anio").prov.nunique().min() == 24
+    return M
 
 
 def aportantes_privados():

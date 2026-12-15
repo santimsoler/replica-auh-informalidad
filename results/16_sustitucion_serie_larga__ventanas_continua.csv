@@ -1,0 +1,29 @@
+salto,resultado,exposicion,efectos_fijos,coef_por_1DE,ee_cluster_prov,p_cluster,p_wild,N
+1. lanzamiento AUH (2006-08 vs 2010-12),dependientes privados (ANSES),AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.026458855020515877,0.01242486084332516,0.044135423693367426,0.0639,144
+1. lanzamiento AUH (2006-08 vs 2010-12),dependientes privados (ANSES),AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,5.882915846068624e-05,0.0165184966794922,0.9971891212598175,0.997,144
+1. lanzamiento AUH (2006-08 vs 2010-12),dependientes privados (ANSES),PNC cada 100 hab. (2008),prov + anio,0.02767267521597778,0.011031295609650249,0.0196198856342735,0.0468,144
+1. lanzamiento AUH (2006-08 vs 2010-12),dependientes privados (ANSES),PNC cada 100 hab. (2008),prov + region x anio,0.012360266695143342,0.013616346454590946,0.3734226557958204,0.3722,144
+1. lanzamiento AUH (2006-08 vs 2010-12),asalariados privados (OEDE/SIPA),AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.027027116811930412,0.011989292761649471,0.03400735803289925,0.0556,144
+1. lanzamiento AUH (2006-08 vs 2010-12),asalariados privados (OEDE/SIPA),AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,0.007438969890380839,0.016764762899437725,0.6613866957479959,0.663,144
+1. lanzamiento AUH (2006-08 vs 2010-12),asalariados privados (OEDE/SIPA),PNC cada 100 hab. (2008),prov + anio,0.02722195271020373,0.009959288332065767,0.011846372511205768,0.0283,144
+1. lanzamiento AUH (2006-08 vs 2010-12),asalariados privados (OEDE/SIPA),PNC cada 100 hab. (2008),prov + region x anio,0.015017024218950643,0.013820175430593294,0.2884700852819661,0.2983,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),dependientes privados (ANSES),AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.007018362235758937,0.0030176511122340078,0.029205557057996597,0.083,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),dependientes privados (ANSES),AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,0.008748247405183877,0.004578567273605124,0.06858788301016223,0.1062,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),dependientes privados (ANSES),PNC cada 100 hab. (2008),prov + anio,0.0035678377624374143,0.003526133248987718,0.32214741863754304,0.3478,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),dependientes privados (ANSES),PNC cada 100 hab. (2008),prov + region x anio,0.000644377282720119,0.005006603591508498,0.8987095443288917,0.9013,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),asalariados privados (OEDE/SIPA),AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.0038407909608058318,0.003110830650502235,0.2294259832938003,0.3296,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),asalariados privados (OEDE/SIPA),AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,0.006657086300725267,0.004585267201427757,0.16005077218049918,0.1952,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),asalariados privados (OEDE/SIPA),PNC cada 100 hab. (2008),prov + anio,0.0033756552719497062,0.002954087949359082,0.2649165908220364,0.3061,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),asalariados privados (OEDE/SIPA),PNC cada 100 hab. (2008),prov + region x anio,0.005686942755844411,0.004015130943316906,0.17006679594803262,0.1788,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),"monotributo (recaudacion, ARCA)",AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.004503247262011044,0.01172762398072723,0.7045155486421896,0.7116,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),"monotributo (recaudacion, ARCA)",AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,-0.00453237473574092,0.020630321643342973,0.8280469972533796,0.837,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),"monotributo (recaudacion, ARCA)",PNC cada 100 hab. (2008),prov + anio,0.003297050860448964,0.0121136614779956,0.7879149612569419,0.7904,144
+2. Tarjeta Alimentar (2017-19 vs 2020-22),"monotributo (recaudacion, ARCA)",PNC cada 100 hab. (2008),prov + region x anio,0.0024721531547180014,0.017284042659927994,0.8875114203160382,0.8918,144
+3. duplicacion AUH (2021-23 vs 2024-25),dependientes privados (ANSES),AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.0016995176087015503,0.014921683820068149,0.9103087555991726,0.9114,120
+3. duplicacion AUH (2021-23 vs 2024-25),dependientes privados (ANSES),AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,0.029270424816200513,0.019652898289626266,0.14997582081070773,0.1712,120
+3. duplicacion AUH (2021-23 vs 2024-25),dependientes privados (ANSES),PNC cada 100 hab. (2008),prov + anio,-0.019342869499071567,0.013273248436215478,0.15855738480404458,0.2201,120
+3. duplicacion AUH (2021-23 vs 2024-25),dependientes privados (ANSES),PNC cada 100 hab. (2008),prov + region x anio,-0.018483254972596265,0.015382468353840936,0.24175361351571772,0.2654,120
+3. duplicacion AUH (2021-23 vs 2024-25),asalariados privados (OEDE/SIPA),AUH potencial cada 100 hab. (EPH 2008),prov + anio,0.002618839005865611,0.013686228090537784,0.8499317315919864,0.8508,120
+3. duplicacion AUH (2021-23 vs 2024-25),asalariados privados (OEDE/SIPA),AUH potencial cada 100 hab. (EPH 2008),prov + region x anio,0.027980860352677352,0.018826880421963964,0.15080141150053417,0.169,120
+3. duplicacion AUH (2021-23 vs 2024-25),asalariados privados (OEDE/SIPA),PNC cada 100 hab. (2008),prov + anio,-0.0172411320337635,0.013150300839194069,0.20276946279053296,0.2786,120
+3. duplicacion AUH (2021-23 vs 2024-25),asalariados privados (OEDE/SIPA),PNC cada 100 hab. (2008),prov + region x anio,-0.017806956600052444,0.01475461604566234,0.23974735789302867,0.2608,120
