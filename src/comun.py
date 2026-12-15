@@ -79,7 +79,8 @@ PCTL_UMBRAL_CP = 0.255
 # Definicion de formalidad que usan todos los scripts: "legal" (por defecto) o "gg" (la de Garganta y
 # Gasparini). Se elige con la variable de entorno FORMALIDAD=gg; los resultados se guardan con sufijo _def_gg.
 DEFINICION = os.environ.get("FORMALIDAD", "legal")
-SUFIJO = "" if DEFINICION == "legal" else "_def_" + DEFINICION
+SUFIJO = "" if DEFINICION == "legal" else "_def_" + DEFINICION + (
+    "_pp07i" if DEFINICION == "calib" and os.environ.get("CALIB_PP07I", "0") == "1" else "")
 _cache = {}
 
 
@@ -100,6 +101,131 @@ def _archivo_eph(y, q):
 
 def existe_eph(y, q):
     return os.path.exists(_archivo_eph(y, q))
+
+
+def monotributistas_nacional():
+    """Cotizantes monotributistas a diciembre de cada anio (boletines de Seguridad Social de AFIP/ARCA,
+    cuadro 1). No incluye a quienes ademas aportan en relacion de dependencia o como autonomos: es el
+    monotributo como ocupacion principal. Sin dato: 2005 y 2020 (interpolacion geometrica); 2025-2026 se
+    extienden con la variacion del monotributo en los boletines de ANSES por jurisdiccion (mayo)."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(DATA, "arca_ss", "*.xls"))):
+        n = os.path.basename(f)
+        if "subsistema" in n or n.startswith("2005_"):
+            continue
+        d = pd.read_excel(f, sheet_name=[h for h in pd.ExcelFile(f).sheet_names
+                                         if re.fullmatch(r"cuadro\s*(n[º°o]\s*)?1", h.strip().lower())][0], header=None)
+        txt = d.astype(str).apply(lambda c: c.str.lower())
+        filas = [i for i in d.index if txt.loc[i].str.contains("monotributistas sin aportes|cotizantes monotributistas").any()]
+        for i in filas:
+            v = pd.to_numeric(d.loc[i], errors="coerce").dropna()
+            v = v[v > 100000]
+            if len(v):
+                out[int(n[:4])] = float(v.iloc[-1])           # diciembre (ultima columna con dato)
+                break
+    S = pd.Series(out).sort_index()
+    for a in (2005, 2020):
+        S[a] = np.sqrt(S[a - 1] * S[a + 1])
+    A = aportantes_por_regimen().groupby("anio").monotributo.sum()
+    for a in (2025, 2026):
+        if a in A.index:
+            S[a] = S[a - 1] * A[a] / A[a - 1]
+    return S.sort_index()
+
+
+def monotributistas_provincia():
+    """Monotributistas (ocupacion principal) por provincia a diciembre de cada anio, 2003-2026.
+    Total nacional (monotributistas_nacional) repartido con la participacion de cada provincia en la
+    recaudacion del monotributo (ARCA, 2014-2024), calibrada con los conteos por provincia de ANSES
+    (mayo de 2023 y 2024): participacion = recaudacion_p x f_p, con f_p = conteo / recaudacion (promedio
+    2023-2024), normalizada. Antes de 2014 se usa la participacion de 2014; en 2025-2026, los conteos."""
+    nac = monotributistas_nacional()
+    R = monotributo_recaudacion().pivot(index="prov", columns="anio", values="mono_recaud")
+    R = R / R.sum()
+    C = aportantes_por_regimen().pivot(index="prov", columns="anio", values="monotributo")
+    C = C / C.sum()
+    f = ((C[2023] / R[2023]) + (C[2024] / R[2024])) / 2
+    out = []
+    for a, tot in nac.items():
+        if a in C.columns and a >= 2025:
+            sh = C[a]
+        else:
+            sh = R[min(max(a, R.columns.min()), R.columns.max())] * f
+            sh = sh / sh.sum()
+        out += [(p, int(a), tot * sh[p]) for p in PROVS]
+    return pd.DataFrame(out, columns=["prov", "anio", "monotributistas"])
+
+
+def poblacion_extendida(desde=2003):
+    """Poblacion por provincia desde `desde`: proyecciones INDEC 2010-2040 y, antes de 2010, extrapolacion
+    hacia atras con la tasa de crecimiento anual 2010-2015 de cada provincia."""
+    P = poblacion()
+    ext = []
+    for pr, g in P.groupby("prov"):
+        g = g.set_index("anio").poblacion
+        tasa = (g[2015] / g[2010]) ** (1 / 5)
+        ext += [(pr, a, g[2010] / tasa ** (2010 - a)) for a in range(desde, 2010)]
+    return pd.concat([P, pd.DataFrame(ext, columns=P.columns)]).set_index(["prov", "anio"]).poblacion
+
+
+_MONO = {}
+
+
+def _formal_calibrada(df, y, q):
+    """Formalidad calibrada con la cantidad de monotributistas de cada provincia (ver cargar_eph).
+    Monotributistas del trimestre: interpolacion lineal entre diciembre de y-1 y diciembre de y (mes central
+    del trimestre). La EPH cubre aglomerados: la tasa de cuentapropistas por habitante de los aglomerados se
+    aplica a la poblacion de la provincia. s_p = monotributistas / cuentapropistas estimados (tope 1); son
+    formales los cuentapropistas de mayor P21 hasta acumular la fraccion s_p del peso de los cuentapropistas
+    con P21 > 0 (los que no declaran ingreso quedan informales, como en Garganta y Gasparini).
+    Asalariados formales: con descuento jubilatorio (PP07H = 1), privados o publicos de cualquier caja.
+    CABA y Buenos Aires se calibran juntas (domicilio fiscal en CABA de residentes del conurbano).
+    Variante CALIB_PP07I=1: los asalariados que aportan por si mismos (PP07I = 1, facturan) cuentan como
+    formales y se descuentan del cupo de monotributistas."""
+    if not _MONO:
+        M = monotributistas_provincia().set_index(["prov", "anio"]).monotributistas
+        _MONO["m"], _MONO["pob"] = M, poblacion_extendida()
+    M, POB = _MONO["m"], _MONO["pob"]
+    con_pp07i = os.environ.get("CALIB_PP07I", "0") == "1"
+    w_mes = (3 * q - 1) / 12
+    ocup = df.ESTADO == 1
+    cp = (ocup & (df.CAT_OCUP == 2)).to_numpy()
+    pp07i = (ocup & (df.CAT_OCUP == 3) & (df.PP07H != 1) & (df.PP07I == 1)).to_numpy()
+    formal = (ocup & (df.CAT_OCUP == 3) & (df.PP07H == 1)).to_numpy().astype(int).copy()
+    if con_pp07i:
+        formal[pp07i] = 1
+    umbral = np.full(len(df), np.nan)
+    s_out = np.full(len(df), np.nan)
+    prov = df.AGLOMERADO.map(AGLO_PROV)
+    mercado = prov.replace({"caba": "buenos aires"})
+    w = df.PONDERA.fillna(0).to_numpy()
+    p21 = df.P21.to_numpy()
+    for mk in mercado.dropna().unique():
+        provs = ["buenos aires", "caba"] if mk == "buenos aires" else [mk]
+        mono = n_cp = n_i = 0.0
+        for pr in provs:
+            ep = (prov == pr).to_numpy()
+            pob_aglo = w[ep].sum()
+            if pob_aglo <= 0 or (pr, y) not in M.index:
+                continue
+            mono += M[(pr, y - 1)] * (1 - w_mes) + M[(pr, y)] * w_mes if (pr, y - 1) in M.index else M[(pr, y)]
+            esc = POB[(pr, y)] / pob_aglo
+            n_cp += w[ep & cp].sum() * esc
+            n_i += w[ep & pp07i].sum() * esc
+        cupo = mono - n_i if con_pp07i else mono
+        s = float(np.clip(cupo / n_cp, 0, 1)) if n_cp > 0 else 0.0
+        en = (mercado == mk).to_numpy()
+        s_out[en] = s
+        val = en & cp & (p21 > 0)
+        if not val.any() or s <= 0:
+            continue
+        idx = np.where(val)[0]
+        orden = idx[np.argsort(-p21[idx], kind="stable")]
+        cw = np.cumsum(w[orden]) / w[orden].sum()
+        k = int(np.searchsorted(cw, s, side="right"))   # los de mayor ingreso hasta acumular la fraccion s
+        formal[orden[:k]] = 1
+        umbral[en] = p21[orden[k - 1]] if k > 0 else np.inf
+    return formal, umbral, s_out
 
 
 def cargar_eph(y, q):
@@ -155,15 +281,23 @@ def cargar_eph(y, q):
     df["umbral_cp"] = u
     df["formal_gg"] = (ocup & (((df.CAT_OCUP == 3) & (df.PP07H == 1))
                                | ((df.CAT_OCUP == 2) & (df.P21 > u)))).astype(int)
+    # definicion calibrada con monotributistas: asalariado con descuento jubilatorio (privado o publico,
+    # cualquier caja) o cuentapropista entre los de mayor P21 de su provincia, hasta la cantidad de
+    # monotributistas (ocupacion principal) que le corresponde a la provincia en ese trimestre.
+    df["formal_calib"], df["umbral_calib"], df["s_calib"] = _formal_calibrada(df, y, q)
     if DEFINICION == "gg":                      # todos los scripts pasan a usar la definicion de los autores
         df["formal_legal"] = df.formal
         df["formal"] = df.formal_gg
+    elif DEFINICION == "calib":
+        df["formal_legal"] = df.formal
+        df["formal"] = df.formal_calib
     df["formal_prod"] = (ocup & (((df.CAT_OCUP == 3) & (grande | (df.PP04A == 1)))
                                  | ((df.CAT_OCUP == 1) & grande))).astype(int)
     g = df.groupby("hid")
     df["hh_formal"] = g.formal.transform("max")
     df["hh_formal_prod"] = g.formal_prod.transform("max")
     df["hh_formal_gg"] = g.formal_gg.transform("max")
+    df["hh_formal_calib"] = g.formal_calib.transform("max")
     df["n_kids"] = g.CH06.transform(lambda s: (s < 18).sum())
     df["hh_size"] = g.COMPONENTE.transform("count")
     df["hh_pension"] = g.V2_M.transform(lambda s: (s.fillna(0) > 0).max()).astype(int)
@@ -180,7 +314,7 @@ def panel_eph(y, q, informal="formal", resultado="formal", decil_max=3):
     La persona se empareja por hogar y componente y se exige mismo sexo y edad coherente."""
     a = cargar_eph(y, q)
     b = cargar_eph(y + 1, q)
-    if DEFINICION == "gg":                      # los autores excluyen a los patrones
+    if DEFINICION in ("gg", "calib"):          # los autores excluyen a los patrones
         a = a[a.CAT_OCUP != 1]
     a = a[a.CH06.between(18, 70) & a.ESTADO.isin([1, 2]) & (a[informal] == 0) & (a["hh_" + informal] == 0)
           & a.DECCFR.between(1, decil_max) & a.NIVEL_ED.isin([1, 2, 3, 4, 7])]
@@ -613,7 +747,7 @@ def vab_cepal():
 def guardar(tablas, nombre):
     """Guarda un dict {hoja: DataFrame} como Excel y cada hoja como CSV en results/."""
     if DEFINICION != "legal":
-        nombre = nombre + "_def_" + DEFINICION
+        nombre = nombre + SUFIJO
     with pd.ExcelWriter(os.path.join(RES, nombre + ".xlsx")) as xw:
         for hoja, t in tablas.items():
             t.to_excel(xw, sheet_name=hoja[:31], index=False)

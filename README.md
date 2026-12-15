@@ -123,6 +123,26 @@ La Tarjeta Alimentar subió el subsidio declarado de 0,83 a 1,36 veces la AUH te
 
 **¿El umbral de los autores sigue a la canasta básica?** No a la oficial. En 2005-2006 el umbral queda en 580-600 pesos mientras la canasta básica total del adulto equivalente sube de 250 a 291 pesos (cociente de 2,3 a 2,1), y entre 2006 y 2011 el umbral se multiplica por 2,4 mientras la canasta alimentaria oficial lo hace por 1,6.
 
+## Definición calibrada con monotributistas (`FORMALIDAD=calib`)
+
+Formal = asalariado con descuento jubilatorio (privado o público, de cualquier caja, incluidos provinciales y municipales) o cuentapropista entre los de mayor ingreso de su provincia hasta completar la cantidad de monotributistas que le corresponde. Patrones excluidos, como en Garganta y Gasparini.
+
+- **Monotributistas por provincia** (`comun.monotributistas_provincia`): el total nacional de cotizantes monotributistas a diciembre (boletines de Seguridad Social de AFIP/ARCA, 2003-2024; excluye a quienes además aportan como dependientes o autónomos, es decir, el monotributo como ocupación principal) se reparte con la participación de cada provincia en la recaudación del monotributo (ARCA, 2014-2024), calibrada con los conteos de ANSES por provincia de 2023-2024 (correlación 0,98 entre participación en la recaudación y en la cantidad; error medio fuera de muestra de 0,14 puntos de participación). En 2025-2026 se usan los conteos de ANSES.
+- **Cupo en la EPH** (`comun._formal_calibrada`): monotributistas del trimestre (interpolados entre diciembres) sobre cuentapropistas estimados de la provincia (tasa de los aglomerados × población provincial). Son formales los cuentapropistas de mayor P21 hasta esa fracción; CABA y Buenos Aires se calibran juntas por el domicilio fiscal. Variante `CALIB_PP07I=1`: los asalariados que facturan cuentan como formales y se descuentan del cupo.
+- **Validación** ([`src/18_validacion_definicion_calibrada.py`](src/18_validacion_definicion_calibrada.py)): contra lo que declaran los independientes en la EPH rediseñada (2024-2026), la fracción provincial de cuentapropistas formales tiene correlación 0,80 con la declarada (umbral de los autores: 0,48). A nivel individual acierta en el 69,5% de los casos (autores: 67,2%), pero solo clasifica como formal al 52,5% de los que declaran aportar: el canal cuentapropista sigue midiendo, en parte, ingreso.
+
+**Resultados** ([`src/17_gg_ventana_movil.py`](src/17_gg_ventana_movil.py), figura 12): la especificación (2) de G&G en ventana móvil (4 paneles pre, 2 post), 2007-2025.
+
+| Ventana | Cambio de incentivo | Sin ponderar | Ponderado (PONDERA) | Canal cuentapropista (pond.) |
+|---|---|---|---|---|
+| Y = 2009 | AUH (monotributistas excluidos) | −0,5 (p 0,72) | −5,9 (p 0,02) | −3,3 (p 0,05) |
+| Y = 2011 | — | +1,8 (p 0,22) | +5,9 (p 0,02) | +5,6 (p 0,002) |
+| Y = 2016 | AF para monotributistas (may-2016) | +0,7 (p 0,71) | +2,9 (p 0,29) | −0,5 (p 0,79) |
+| Y = 2019 | Tarjeta Alimentar (solo AUH) | −1,2 (p 0,58) | −5,2 (p 0,14) | −4,1 (p 0,12) |
+| Y = 2023 | Duplicación de la AUH sin SUAF | +3,3 (p 0,04) | +2,1 (p 0,44) | +4,5 (p 0,02) |
+
+El panel 2015→2016, que cruza el decreto 593/2016, no existe: INDEC cambió el código de vivienda en 2016 y la base 2015 no trae fecha de nacimiento para emparejar hogares. Réplica 2009 completa con la definición nueva: `results/01_replica_gg_2009_def_calib.xlsx`; duplicación 2024: `results/03_did_2024_def_calib.xlsx` (+1,2 pp, p 0,42).
+
 ## Ejercicio: todo con la definición de formalidad de los autores
 
 Con `FORMALIDAD=gg`, todos los scripts usan la definición de Garganta y Gasparini (asalariado con descuento jubilatorio o cuentapropista con ingreso de la ocupación principal por encima del umbral; los patrones quedan fuera de la muestra) y guardan los resultados con el sufijo `_def_gg`. Fuera de 2005-2011 el umbral se aproxima por su posición en la distribución: el ingreso que deja por debajo al 25,5% de los ocupados, su promedio en 2010-2011 (150.000 pesos en 2024T1, 380.000 en 2025T1).
@@ -196,6 +216,8 @@ src/13_auh_dosis_canasta.py           dosis real de la AUH (AUH / canasta basica
 src/14_tarjeta_alimentar_eph.py       ingreso por AUH + Tarjeta Alimentar en la EPH por hogar
 src/15_sustitucion_registro_provincias.py  dependientes + monotributistas por provincia, 2023-2026
 src/16_sustitucion_serie_larga.py          sustitución por provincia 2003-2025: AUH, Tarjeta Alimentar y duplicación
+src/17_gg_ventana_movil.py                 G&G en ventana móvil 2007-2025 (total, asalariado, cuentapropista)
+src/18_validacion_definicion_calibrada.py  definición calibrada vs. monotributo declarado en la EPH 2024-2026
 src/07_figuras.py                     figuras
 results/                              tablas (xlsx y csv) y figuras
 docs/nota_tecnica_replica_2009.md     detalle de la réplica de 2009
