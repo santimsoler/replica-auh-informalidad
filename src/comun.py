@@ -826,6 +826,36 @@ BASE_GG = ["age", "age2", "male", "pric", "seci", "secc", "jefe", "married", "re
            "reg_44", "n_kids"]
 
 
+def series_auh():
+    """Series mensuales 2004-2026 de la AUH por hijo:
+      auh          monto (datos.gob.ar, serie 165.1; 0 antes de nov-2009)
+      tarjeta      Tarjeta Alimentar de una familia con un hijo (data/auh/tarjeta_alimentar_1hijo.csv)
+      suaf1        asignacion por hijo del SUAF del primer tramo: igual a la AUH hasta dic-2023, la mitad desde la
+                   duplicacion de ene-2024
+      cociente     (AUH + Tarjeta) / SUAF del primer tramo (efecto sustitucion)
+      auh_ppa      poder de compra: AUH en dolares internacionales constantes de 2021,
+                   AUH_t / (PPA_consumo_2021 x IPC_t / IPC_2021) (Banco Mundial PA.NUS.PRVT.PP = 42,99; IPC
+                   empalmado INDEC / San Luis 2007-2015) (efecto ingreso)"""
+    meses = pd.date_range("2004-01-01", "2026-12-01", freq="MS")
+    auh = pd.read_csv(os.path.join(DATA, "auh", "monto_auh_mensual.csv"), parse_dates=["indice_tiempo"]).set_index(
+        "indice_tiempo").auh.reindex(meses).fillna(0)
+    ta = pd.read_csv(os.path.join(DATA, "auh", "tarjeta_alimentar_1hijo.csv"))
+    ta = pd.Series(ta.monto_1hijo.values, index=pd.to_datetime(ta.desde)).reindex(meses, method="ffill").fillna(0)
+    suaf1 = auh.where(meses < "2024-01-01", auh / 2)
+    ipc = pd.read_csv(os.path.join(DATA, "precios", "ar_inflacion_mensual_2003_2026.csv"))
+    ipc = pd.Series(ipc.indice_base_nov2003_100.values, index=pd.to_datetime(ipc.periodo)).reindex(meses).ffill()
+    ppa21 = pd.read_csv(os.path.join(DATA, "ppa", "ppa_anual.csv")).set_index("anio").ppa_consumo[2021]
+    return pd.DataFrame({"auh": auh, "tarjeta": ta, "suaf1": suaf1,
+                         "cociente": ((auh + ta) / suaf1).where(auh > 0).fillna(0),
+                         "auh_ppa": auh / (ppa21 * ipc / ipc[ipc.index.year == 2021].mean())})
+
+
+def promedio_panel(s, y, q):
+    """Promedio de una serie mensual en los 12 meses entre las dos observaciones del panel (y, q) -> (y+1, q)."""
+    ini = pd.Timestamp(y, 3 * (q - 1) + 1, 1)
+    return s[(s.index >= ini) & (s.index < ini + pd.DateOffset(months=12))].mean()
+
+
 def guardar(tablas, nombre):
     """Guarda un dict {hoja: DataFrame} como Excel y cada hoja como CSV en results/."""
     if DEFINICION != "legal":
