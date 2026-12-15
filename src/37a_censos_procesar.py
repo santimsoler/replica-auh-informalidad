@@ -7,6 +7,8 @@ Salida: data/censo/censo{2010,2022}_dpto_aglo.csv con conteos por departamento x
   2022: "solo pension de otro tipo", que incluye las no contributivas), pob18_64, ocup18_64,
   formal18_64 (le descuentan o aporta por si mismo), asal18_64, asal_desc (asalariado con descuento),
   cp18_64 (cuenta propia), cp_aporta (cuenta propia que aporta). n = registros sin expandir.
+  Mecanismo (18-59): pnc_ocup y pnc_formal (quienes cobran solo PNC: ocupados y ocupados registrados);
+  nopen18_59, nopen_ocup, nopen_formal (quienes no cobran jubilacion ni pension).
 El archivo de 2010 es el del cuestionario ampliado (CPV2010A): muestra en las localidades de 50.000 habitantes
 o mas y todas las viviendas en las menores; se expande con el factor del hogar (exph). 2022 es el censo completo.
 2001 (solo empleo registrado, para el placebo): p3 edad, cp7 categoria (1-2 obrero o empleado, 4 cuenta
@@ -122,7 +124,11 @@ def procesar(anio):
                           "pob18_59": wgt * a1859, "pen18_59": wgt * (a1859 & pen), "pnc18_59": wgt * (a1859 & pnc),
                           "pob18_64": wgt * a1864, "ocup18_64": wgt * o, "formal18_64": wgt * (o & (desc | aporta)),
                           "asal18_64": wgt * (o & asal), "asal_desc": wgt * (o & asal & desc),
-                          "cp18_64": wgt * (o & cp), "cp_aporta": wgt * (o & cp & aporta)})
+                          "cp18_64": wgt * (o & cp), "cp_aporta": wgt * (o & cp & aporta),
+                          # mecanismo: situacion laboral de quienes cobran solo PNC y de quienes no cobran nada
+                          "pnc_ocup": wgt * (a1859 & pnc & ocup), "pnc_formal": wgt * (a1859 & pnc & ocup & (desc | aporta)),
+                          "nopen18_59": wgt * (a1859 & ~pen), "nopen_ocup": wgt * (a1859 & ~pen & ocup),
+                          "nopen_formal": wgt * (a1859 & ~pen & ocup & (desc | aporta))})
         acc.append(D.groupby(["dpto", "aglo", "urp"]).sum())
         n += len(ch)
         print(anio, "personas procesadas:", n, flush=True)
