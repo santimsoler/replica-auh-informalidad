@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
 """Dos mediciones separadas en ventana movil, con la muestra de Garganta y Gasparini, la definicion de formalidad
 elegida (FORMALIDAD=calib) y controles por crecimiento del producto provincial y por la tendencia del monotributo
-(comun.CONTROLES_GG: crecimiento de los monotributistas por habitante de la provincia entre t y t+1 y su
-interaccion con el grupo tratado; en la estimacion con todos los paneles, ademas, tendencia del grupo con hijos
-con quiebre en 2019).
+desde 2019 (comun.CONTROLES_GG: con hijos x crecimiento nacional de los monotributistas por habitante entre t y
+t+1, solo en paneles desde 2019; antes vale 0). Si en una ventana el control no se puede separar de la variable,
+la estimacion se reporta vacia.
 
 Muestra (do-file de G&G): 18-70 anios, sin educacion superior, desocupados o informales (sin patrones) en hogares
 sin miembros formales, hogar en el 30% mas pobre del ingreso per capita familiar; paneles anuales del primer
 semestre (t -> t+1); se excluyen los que tocan la pandemia (empiezan en 2020 o 2021).
 Estimacion en cada ventana (MCO ponderado con PONDERA, errores agrupados por panel x region, controles de G&G):
-    y = EF de panel + b*con_hijos + c*(con_hijos x X) + controles de G&G + PBG + monotributo (y sus interacciones)
+    y = EF de panel + b*con_hijos + c*(con_hijos x X) + controles de G&G + PBG (y con hijos x PBG)
+        + con_hijos x crecimiento del monotributo desde 2019
 X es el promedio de la serie en los 12 meses entre las dos observaciones del panel.
 
 1. Efecto ingreso: X = poder de compra de la AUH por hijo, en dolares PPA constantes de 2021 (c en pp por cada
@@ -24,7 +25,7 @@ import os
 import numpy as np
 import pandas as pd
 import comun
-from comun import paneles_gg, BASE_GG, CONTROLES_GG, series_auh, promedio_panel, mco, guardar, FIG, DEFINICION
+from comun import paneles_gg, BASE_GG, CONTROLES_GG, colineal_con, series_auh, promedio_panel, mco, guardar, FIG, DEFINICION
 
 S = series_auh()
 D = paneles_gg()
@@ -32,7 +33,7 @@ D["ppa100"] = [promedio_panel(S.auh_ppa, a, q) / 100 for a, q in zip(D.anio, D.q
 D["cociente10"] = [10 * promedio_panel(S.cociente, a, q) for a, q in zip(D.anio, D.q)]
 D["treat_x_ppa100"] = D.treat * D.ppa100
 D["treat_x_cociente10"] = D.treat * D.cociente10
-CTRL_VM = "PBG + monotributo"                                 # control de las ventanas moviles
+CTRL_VM = "PBG + monotributo desde 2019"                      # control de las ventanas moviles
 anios = sorted(D.anio.unique())
 for a in anios:
     D["p_%d" % a] = (D.anio == a).astype(int)
@@ -41,10 +42,14 @@ print("Definicion:", DEFINICION, "| paneles:", anios, "| N:", len(D))
 
 def estimar(M, var, control=CTRL_VM):
     pan = ["p_%d" % a for a in sorted(M.anio.unique())[1:]]
+    extra = CONTROLES_GG[control]
+    if "treat_x_mono19" in extra and colineal_con(M, var, "treat_x_mono19"):
+        if (M.treat_x_mono19 != 0).any():                     # el control se confunde con la variable
+            return [np.nan] * 9
+        extra = [c for c in extra if c != "treat_x_mono19"]    # vale 0 en toda la ventana (antes de 2019)
     out = []
     for yv in ("y", "y_asal", "y_cp"):
-        r, _, _ = mco(M, [var, "treat"] + BASE_GG + pan + CONTROLES_GG[control], [], y=yv, grupo="clu0",
-                      peso="PONDERA")
+        r, _, _ = mco(M, [var, "treat"] + BASE_GG + pan + extra, [], y=yv, grupo="clu0", peso="PONDERA")
         out += [100 * r[var][0], 100 * r[var][1], r[var][2]]
     return out
 

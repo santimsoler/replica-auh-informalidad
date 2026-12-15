@@ -9,12 +9,14 @@ Especificacion de G&G (auh_informality.do, columna 2):
   dprobit dformal after_hij con_hijos after edad edad2 hombre pric seci secc jefe casado reg_* hog_hijos t_*
            [pw=pondera], vce(cluster panel x region)
   efecto: cambio discreto de after_hij evaluado en las medias ponderadas. Se reporta tambien MCO ponderado.
-Controles agregados (comun.CONTROLES_GG), cada uno con su interaccion con el grupo tratado:
-  PBG: crecimiento del producto provincial entre t y t+1 (VAB CEPAL; 2025-2026 con el PIB nacional);
-  monotributo: crecimiento de los monotributistas por habitante de la provincia entre t y t+1 (tendencia
-    creciente del regimen: evasion de la ley laboral y cuentapropismo, acentuada desde 2019);
-  tendencia del grupo: con hijos x anios y con hijos x anios desde 2019 (robustez).
-La ventana movil usa PBG + monotributo. Se excluyen los paneles que empiezan en 2020 y 2021.
+Controles agregados (comun.CONTROLES_GG):
+  PBG: crecimiento del producto provincial entre t y t+1 (VAB CEPAL; 2025-2026 con el PIB nacional) y su
+    interaccion con el grupo tratado;
+  monotributo desde 2019: con hijos x crecimiento nacional de los monotributistas por habitante entre t y t+1,
+    solo en los paneles que empiezan en 2019 o despues (tendencia al cuentapropismo acentuada desde 2019; hasta
+    2016 la expansion del monotributo es parte de lo que se quiere explicar). Si en una ventana el control solo
+    varia con el "post" (se confunde con el efecto), la estimacion se reporta vacia.
+La ventana movil usa PBG + monotributo desde 2019. Se excluyen los paneles que empiezan en 2020 y 2021.
 
 1. Eventos (mismos momentos que el script 17): AUH nov-2009, asignaciones familiares a monotributistas may-2016,
    Tarjeta Alimentar dic-2019, duplicacion de la AUH sin SUAF ene-2024; post (a) con el panel que cruza la
@@ -28,7 +30,7 @@ import os
 import numpy as np
 import pandas as pd
 import comun
-from comun import paneles_gg, BASE_GG, CONTROLES_GG, mco, dprobit_gg, guardar, DEFINICION, FIG
+from comun import paneles_gg, BASE_GG, CONTROLES_GG, colineal_con, mco, dprobit_gg, guardar, DEFINICION, FIG
 
 EV = {"AUH (nov-2009)": ([2009, 2010], [2010, 2011], [2005, 2006, 2007, 2008]),
       "AF monotributistas (may-2016)": ([2016, 2017], [2016, 2017], [2011, 2012, 2013, 2014]),
@@ -36,7 +38,7 @@ EV = {"AUH (nov-2009)": ([2009, 2010], [2010, 2011], [2005, 2006, 2007, 2008]),
       "Duplicacion AUH sin SUAF (ene-2024)": ([2023, 2024], [2024, 2025], [2017, 2018, 2019, 2022])}
 MARCAS = {2009: "AUH", 2016: "AF monotributistas", 2019: "Tarjeta Alimentar", 2023: "Duplicacion AUH sin SUAF"}
 CONTROLES = {"sin control": []} | CONTROLES_GG
-CTRL_VM = "PBG + monotributo"                                 # control de la ventana movil
+CTRL_VM = "PBG + monotributo desde 2019"                      # control de la ventana movil
 
 D = paneles_gg()
 BASE = BASE_GG
@@ -52,6 +54,10 @@ def estimar(M, pre, post, yv, extra):
     for a in pre[1:]:                                         # dummies de panel como G&G (t2, t3, t4)
         w["t_%d" % a] = (w.anio == a).astype(int)
         tds.append("t_%d" % a)
+    if "treat_x_mono19" in extra and colineal_con(w, "treat_x_post", "treat_x_mono19"):
+        if (w.treat_x_mono19 != 0).any():                     # el control se confunde con el efecto
+            return [np.nan] * 5 + [len(w)]
+        extra = [c for c in extra if c != "treat_x_mono19"]    # vale 0 en toda la ventana (antes de 2019)
     xs = ["treat_x_post", "treat", "post"] + BASE + tds + extra
     me, se, p, n = dprobit_gg(w, xs, yv)
     r, _, _ = mco(w, xs, [], y=yv, grupo="clu0", peso="PONDERA")

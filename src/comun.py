@@ -792,9 +792,9 @@ def paneles_gg(desde=2004, hasta=2025):
     """Paneles anuales del primer semestre (t -> t+1) con la muestra de Garganta y Gasparini y sus regresores
     (pric, seci, secc, regiones, cluster panel x region = clu0), resultados por canal (y_asal: asalariado
     registrado en t+1; y_cp: cuentapropista formal en t+1) y crecimiento del VAB provincial entre t y t+1
-    (CEPAL; 2025 y 2026 con el PIB nacional: +4,4% y +2,2%). Tendencia del monotributo: crecimiento de los
-    monotributistas por habitante de la provincia entre t y t+1 (mono_crec) y tendencia lineal del grupo con hijos
-    con quiebre en 2019 (treat_x_tend, treat_x_tend19). Excluye los paneles que tocan la pandemia."""
+    (CEPAL; 2025 y 2026 con el PIB nacional: +4,4% y +2,2%). Tendencia del monotributo desde 2019: con hijos x
+    crecimiento nacional de los monotributistas por habitante entre t y t+1, solo en paneles desde 2019
+    (treat_x_mono19). Excluye los paneles que tocan la pandemia."""
     global _cache
     frames = []
     for y in range(desde, hasta + 1):
@@ -815,18 +815,14 @@ def paneles_gg(desde=2004, hasta=2025):
     G = np.log(V).diff(axis=1)
     D["crec_pbg"] = [100 * G.loc[p, a + 1] if p in G.index else np.nan for p, a in zip(D.prov, D.anio)]
     D["treat_x_crec"] = D.treat * D.crec_pbg
-    # tendencia del monotributo: monotributistas por habitante de la provincia (nivel a mitad de anio = promedio
-    # geometrico de diciembre de y-1 y de y) y su crecimiento entre t y t+1
-    M = monotributistas_provincia().set_index(["prov", "anio"]).monotributistas
-    POB = poblacion_extendida()
-    def nivel(p, a):
-        return np.sqrt(M[(p, a - 1)] * M[(p, a)]) / POB[(p, a)] if (p, a - 1) in M.index and (p, a) in M.index \
-            and (p, a) in POB.index else np.nan
-    D["mono_crec"] = [100 * np.log(nivel(p, a + 1) / nivel(p, a)) for p, a in zip(D.prov, D.anio)]
-    D["treat_x_mono"] = D.treat * D.mono_crec
-    # tendencia propia del grupo con hijos, con quiebre en 2019
-    D["treat_x_tend"] = D.treat * (D.anio - 2004)
-    D["treat_x_tend19"] = D.treat * np.maximum(D.anio - 2019, 0)
+    # tendencia del monotributo desde 2019: crecimiento de los monotributistas por habitante del total del pais
+    # entre t y t+1 (nivel a mitad de anio = promedio geometrico de diciembre de y-1 y de y), solo en los paneles
+    # que empiezan en 2019 o despues; antes vale 0 (hasta 2016 su expansion es parte de lo que se quiere explicar)
+    mn = monotributistas_nacional()
+    pob = poblacion_extendida().groupby(level="anio").sum()
+    niv = {a: np.sqrt(mn[a - 1] * mn[a]) / pob[a] for a in mn.index if a - 1 in mn.index and a in pob.index}
+    D["mono_nac_crec"] = [100 * np.log(niv[a + 1] / niv[a]) if a + 1 in niv and a in niv else np.nan for a in D.anio]
+    D["treat_x_mono19"] = D.treat * D.mono_nac_crec * (D.anio >= 2019)
     D["pric"] = (D.NIVEL_ED == 2).astype(int)
     D["seci"] = (D.NIVEL_ED == 3).astype(int)
     D["secc"] = (D.NIVEL_ED == 4).astype(int)
@@ -837,9 +833,16 @@ def paneles_gg(desde=2004, hasta=2025):
 
 
 CONTROLES_GG = {"PBG": ["crec_pbg", "treat_x_crec"],
-                "PBG + monotributo": ["crec_pbg", "treat_x_crec", "mono_crec", "treat_x_mono"],
-                "PBG + monotributo + tendencia del grupo": ["crec_pbg", "treat_x_crec", "mono_crec", "treat_x_mono",
-                                                            "treat_x_tend", "treat_x_tend19"]}
+                "PBG + monotributo desde 2019": ["crec_pbg", "treat_x_crec", "treat_x_mono19"]}
+
+
+def colineal_con(w, var, otra, nivel="anio"):
+    """True si `otra` no se puede separar de `var` en la muestra w: ambas varian solo entre paneles para los
+    tratados, asi que se compara su valor por panel (con constante): rango < 3 o `otra` sin variacion."""
+    g = w[w.treat == 1].groupby(nivel)[[var, otra]].mean()
+    if g[otra].abs().sum() == 0:
+        return True
+    return np.linalg.matrix_rank(np.column_stack([np.ones(len(g)), g[var], g[otra]]), tol=1e-8) < 3
 
 
 BASE_GG = ["age", "age2", "male", "pric", "seci", "secc", "jefe", "married", "reg_40", "reg_41", "reg_42", "reg_43",
