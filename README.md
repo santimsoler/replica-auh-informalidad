@@ -131,15 +131,18 @@ Formal = asalariado con descuento jubilatorio (privado o público, de cualquier 
 - **Cupo en la EPH** (`comun._formal_calibrada`): monotributistas del trimestre (interpolados entre diciembres) sobre cuentapropistas estimados de la provincia (tasa de los aglomerados × población provincial). Son formales los cuentapropistas de mayor P21 hasta esa fracción; CABA y Buenos Aires se calibran juntas por el domicilio fiscal. Variante `CALIB_PP07I=1`: los asalariados que facturan cuentan como formales y se descuentan del cupo.
 - **Validación** ([`src/18_validacion_definicion_calibrada.py`](src/18_validacion_definicion_calibrada.py)): contra lo que declaran los independientes en la EPH rediseñada (2024-2026), la fracción provincial de cuentapropistas formales tiene correlación 0,80 con la declarada (umbral de los autores: 0,48). A nivel individual acierta en el 69,5% de los casos (autores: 67,2%), pero solo clasifica como formal al 52,5% de los que declaran aportar: el canal cuentapropista sigue midiendo, en parte, ingreso.
 
-**Resultados** ([`src/17_gg_ventana_movil.py`](src/17_gg_ventana_movil.py), figura 12): la especificación (2) de G&G en ventana móvil (4 paneles pre, 2 post), 2007-2025.
+**Resultados** ([`src/17_gg_ventana_movil.py`](src/17_gg_ventana_movil.py), figura 12): especificación (2) de G&G por evento, con control de crecimiento del producto provincial (VAB CEPAL 2004-2024; 2025 y 2026 con el PIB nacional, +4,4% y +2,2%) y su interacción con el grupo tratado. Se excluyen los paneles que empiezan en 2020 y 2021 (pandemia y políticas de emergencia). Post (a): como G&G, con el panel que cruza la fecha; post (b): solo paneles enteramente posteriores. En pp; ponderado con PONDERA.
 
-| Ventana | Cambio de incentivo | Sin ponderar | Ponderado (PONDERA) | Canal cuentapropista (pond.) |
+| Evento | Post | Total | Asalariado | Cuentapropista |
 |---|---|---|---|---|
-| Y = 2009 | AUH (monotributistas excluidos) | −0,5 (p 0,72) | −5,9 (p 0,02) | −3,3 (p 0,05) |
-| Y = 2011 | — | +1,8 (p 0,22) | +5,9 (p 0,02) | +5,6 (p 0,002) |
-| Y = 2016 | AF para monotributistas (may-2016) | +0,7 (p 0,71) | +2,9 (p 0,29) | −0,5 (p 0,79) |
-| Y = 2019 | Tarjeta Alimentar (solo AUH) | −1,2 (p 0,58) | −5,2 (p 0,14) | −4,1 (p 0,12) |
-| Y = 2023 | Duplicación de la AUH sin SUAF | +3,3 (p 0,04) | +2,1 (p 0,44) | +4,5 (p 0,02) |
+| AUH (nov-2009) | (a) 2009-10 | −3,9 (p 0,13) | −1,3 | −2,6 (p 0,14) |
+| | (b) 2010-11 | −1,2 (p 0,66) | −0,7 | −0,4 |
+| AF monotributistas (may-2016) | 2016-17 | +1,9 (p 0,46) | +3,1 (p 0,10) | −1,2 |
+| Tarjeta Alimentar (dic-2019) | (b) 2022 | −3,6 (p 0,24) | −0,1 | −3,5 (p 0,16) |
+| Duplicación sin SUAF (ene-2024) | (a) 2023-24 | −0,6 (p 0,85) | −3,1 (p 0,14) | +2,5 (p 0,22) |
+| | (b) 2024-25 | −0,9 (p 0,77) | −3,3 (p 0,13) | +2,4 (p 0,28) |
+
+Sin el control de crecimiento, el efecto de 2009 con el panel que cruza es −5,9 (p 0,02); el control se lleva un tercio y lo deja sin significancia, y con paneles enteramente posteriores desaparece.
 
 El panel 2015→2016, que cruza el decreto 593/2016, no existe: INDEC cambió el código de vivienda en 2016 y la base 2015 no trae fecha de nacimiento para emparejar hogares. Réplica 2009 completa con la definición nueva: `results/01_replica_gg_2009_def_calib.xlsx`; duplicación 2024: `results/03_did_2024_def_calib.xlsx` (+1,2 pp, p 0,42).
 
